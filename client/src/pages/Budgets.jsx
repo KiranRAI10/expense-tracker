@@ -5,6 +5,7 @@ import Layout from "../components/Layout";
 import MonthSwitcher from "../components/MonthSwitcher";
 import { currentMonthStr } from "../utils/format";
 import FormattedAmount from "../components/FormattedAmount";
+import { Confirm } from "../components/Alert";
 
 const STATUS_CONFIG = {
   OK: { label: "On track", color: "#3F7259", icon: CheckCircle2 },
@@ -22,6 +23,8 @@ const Budgets = () => {
   const [category, setCategory] = useState("");
   const [limit, setLimit] = useState("");
   const [error, setError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,13 +63,17 @@ const Budgets = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this budget?")) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.delete(`/budgets/${id}`);
+      await api.delete(`/budgets/${deleteTarget}`);
+      setDeleteTarget(null);
       await load();
     } catch (err) {
       setError(err.response?.data?.message || "Could not delete budget.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -90,6 +97,17 @@ const Budgets = () => {
 
   return (
     <Layout>
+      <Confirm
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Budget"
+        message="Are you sure you want to delete this category budget?"
+        confirmText="Delete"
+        cancelText="Cancel"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       <div className="flex items-center justify-between mb-2">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Budgets</h1>
@@ -235,7 +253,7 @@ const Budgets = () => {
                       <Icon size={12} strokeWidth={1.75} /> {cfg.label}
                     </span>
                     <button
-                      onClick={() => handleDelete(b._id)}
+                      onClick={() => setDeleteTarget(b._id)}
                       className="rounded p-1.5 text-slate hover:bg-rust/10 hover:text-rust"
                       aria-label="Delete budget"
                     >

@@ -7,6 +7,7 @@ import MonthSwitcher from "../components/MonthSwitcher";
 import TransactionList from "../components/TransactionList";
 import TransactionForm from "../components/TransactionForm";
 import { currentMonthStr } from "../utils/format";
+import { Confirm } from "../components/Alert";
 
 const Transactions = () => {
   const { user } = useAuth();
@@ -20,6 +21,8 @@ const Transactions = () => {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -67,18 +70,33 @@ const Transactions = () => {
     await loadTransactions();
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this transaction?")) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.delete(`/transactions/${id}`);
+      await api.delete(`/transactions/${deleteTarget}`);
+      setDeleteTarget(null);
       await loadTransactions();
     } catch (err) {
       setError(err.response?.data?.message || "Could not delete transaction.");
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <Layout>
+      <Confirm
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Transaction"
+        message="Are you sure you want to permanently delete this transaction from your ledger?"
+        confirmText="Delete"
+        cancelText="Cancel"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Transactions</h1>
@@ -148,7 +166,7 @@ const Transactions = () => {
               setEditing(t);
               setShowForm(true);
             }}
-            onDelete={handleDelete}
+            onDelete={(id) => setDeleteTarget(id)}
           />
         )}
       </div>

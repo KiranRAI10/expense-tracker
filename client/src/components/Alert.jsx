@@ -1,15 +1,86 @@
-export const Alert = ({ isOpen, message, onClose, type = "error" }) => {
+import { AlertTriangle, AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+
+export const Alert = ({
+  isOpen,
+  title,
+  message,
+  onClose,
+  type = "error",
+  buttonText = "Understood",
+}) => {
   if (!isOpen) return null;
+
+  const config = {
+    error: {
+      icon: AlertCircle,
+      iconColor: "text-rust",
+      bgIcon: "bg-rust/10",
+      btnClass: "bg-rust hover:bg-rust-dark text-white",
+      defaultTitle: "Action Failed",
+    },
+    warning: {
+      icon: AlertTriangle,
+      iconColor: "text-amber",
+      bgIcon: "bg-amber/10",
+      btnClass: "bg-amber hover:bg-amber-dark text-white",
+      defaultTitle: "Attention",
+    },
+    success: {
+      icon: CheckCircle2,
+      iconColor: "text-ledger",
+      bgIcon: "bg-ledger/10",
+      btnClass: "bg-ledger hover:bg-ledger-dark text-white",
+      defaultTitle: "Success",
+    },
+    info: {
+      icon: Info,
+      iconColor: "text-ink",
+      bgIcon: "bg-ink/5",
+      btnClass: "bg-ink hover:bg-ink-light text-white",
+      defaultTitle: "Notice",
+    },
+  }[type] || {
+    icon: AlertCircle,
+    iconColor: "text-rust",
+    bgIcon: "bg-rust/10",
+    btnClass: "bg-rust text-white",
+    defaultTitle: "Notice",
+  };
+
+  const Icon = config.icon;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40">
-      <div className="rounded-lg bg-paper p-6 shadow-2xl max-w-sm w-full">
-        <p className={`text-sm ${type === "error" ? "text-rust" : "text-ink"}`}>{message}</p>
-        <div className="mt-4 flex justify-end">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm animate-in fade-in duration-150">
+      <div className="relative w-full max-w-md rounded-2xl border border-ink/10 bg-white p-6 shadow-2xl transition-all">
+        <button
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded-lg p-1.5 text-slate/50 hover:bg-ink/5 hover:text-ink transition-colors"
+          aria-label="Close"
+        >
+          <X size={18} />
+        </button>
+
+        <div className="flex items-start gap-4">
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${config.bgIcon}`}>
+            <Icon size={24} className={config.iconColor} strokeWidth={2} />
+          </div>
+
+          <div className="flex-1 min-w-0 pt-0.5">
+            <h3 className="font-display text-base font-semibold text-ink">
+              {title || config.defaultTitle}
+            </h3>
+            <div className="mt-1.5 text-sm text-slate leading-relaxed">
+              {typeof message === "string" ? <p>{message}</p> : message}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end">
           <button
             onClick={onClose}
-            className="rounded-md bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-light"
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors shadow-sm ${config.btnClass}`}
           >
-            OK
+            {buttonText}
           </button>
         </div>
       </div>
@@ -17,24 +88,61 @@ export const Alert = ({ isOpen, message, onClose, type = "error" }) => {
   );
 };
 
-export const Confirm = ({ isOpen, message, onConfirm, onCancel }) => {
+export const Confirm = ({
+  isOpen,
+  title = "Delete Item",
+  message,
+  onConfirm,
+  onCancel,
+  confirmText = "Delete",
+  cancelText = "Cancel",
+  tone = "danger",
+  loading = false,
+}) => {
   if (!isOpen) return null;
+
+  const isDanger = tone === "danger";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40">
-      <div className="rounded-lg bg-paper p-6 shadow-2xl max-w-sm w-full">
-        <p className="text-sm text-ink">{message}</p>
-        <div className="mt-4 flex gap-2 justify-end">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm animate-in fade-in duration-150">
+      <div className="relative w-full max-w-md rounded-2xl border border-ink/10 bg-white p-6 shadow-2xl transition-all">
+        <div className="flex items-start gap-4">
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+              isDanger ? "bg-rust/10 text-rust" : "bg-ink/5 text-ink"
+            }`}
+          >
+            <AlertTriangle size={24} strokeWidth={2} />
+          </div>
+
+          <div className="flex-1 min-w-0 pt-0.5">
+            <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
+            <div className="mt-1.5 text-sm text-slate leading-relaxed">
+              {typeof message === "string" ? <p>{message}</p> : message}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end gap-2.5">
           <button
+            type="button"
             onClick={onCancel}
-            className="rounded-md bg-white px-4 py-2 text-sm font-medium text-ink border border-ink/10 hover:bg-paper-dim"
+            disabled={loading}
+            className="rounded-lg border border-ink/10 bg-white px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper-dim disabled:opacity-50"
           >
-            Cancel
+            {cancelText}
           </button>
+
           <button
+            type="button"
             onClick={onConfirm}
-            className="rounded-md bg-rust px-4 py-2 text-sm font-medium text-white hover:bg-rust-light"
+            disabled={loading}
+            className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors shadow-sm disabled:opacity-50 flex items-center gap-1.5 ${
+              isDanger ? "bg-rust hover:bg-rust-dark" : "bg-ink hover:bg-ink-light"
+            }`}
           >
-            Delete
+            {loading && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+            {confirmText}
           </button>
         </div>
       </div>

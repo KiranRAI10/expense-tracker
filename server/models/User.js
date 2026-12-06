@@ -26,6 +26,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "GBP",
     },
+    hiddenCategories: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category",
+      },
+    ],
   },
   { timestamps: true }
 );

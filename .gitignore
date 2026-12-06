@@ -6,3 +6,14 @@ dist/
 .kilo/
 README
 README.md
+.vscode
+scripts
+.agent
+.agents
+.gemini
+.gsd
+adapters
+GSD-STYLE.md
+model_capabilities.yaml
+PROJECT_RULES.md
+VERSION
