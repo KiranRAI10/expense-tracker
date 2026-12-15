@@ -1,42 +1,50 @@
 const mongoose = require("mongoose");
 
-const transactionSchema = new mongoose.Schema(
+const auditLogSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
       index: true,
+      immutable: true,
     },
-    amount: {
-      type: Number,
-      required: [true, "Amount is required"],
-      min: [0.01, "Amount must be greater than 0"],
-    },
-    type: {
+
+    action: {
       type: String,
-      enum: ["income", "expense"],
       required: true,
+      immutable: true,
     },
-    category: {
+
+    entityType: {
+      type: String,
+      required: true,
+      immutable: true,
+    },
+
+    entityId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Category",
       required: true,
+      immutable: true,
     },
+
     description: {
       type: String,
-      trim: true,
-      default: "",
-    },
-    date: {
-      type: Date,
       required: true,
-      default: Date.now,
+      immutable: true,
+    },
+
+    changes: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+      immutable: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
-transactionSchema.index({ userId: 1, date: -1 });
+auditLogSchema.index({ userId: 1, createdAt: -1 });
 
-module.exports = mongoose.model("Transaction", transactionSchema);
+module.exports = mongoose.model("AuditLog", auditLogSchema);
