@@ -66,6 +66,11 @@ const HouseholdDetail = () => {
           householdApi.expenses(id, { month, page }),
         ]);
         if (seq !== requestSeq.current) return; // a newer request superseded this one
+        // after deleting the last entry on the final page, step back to the new last page
+        if (page > Math.max(1, e.totalPages)) {
+          setPage(Math.max(1, e.totalPages));
+          return;
+        }
         setHousehold(h);
         setSummary(s);
         setExpenses(e);
@@ -188,12 +193,15 @@ const HouseholdDetail = () => {
   };
 
   /* ---------- settings & members ---------- */
+  const savingName = useRef(false);
   const saveName = async () => {
+    if (savingName.current) return; // Enter + clicking the check would send the same version twice
     const name = nameDraft.trim();
     if (!name || name === household.name) {
       setRenaming(false);
       return;
     }
+    savingName.current = true;
     try {
       await householdApi.rename(id, name, household.version);
       setRenaming(false);
@@ -201,6 +209,8 @@ const HouseholdDetail = () => {
     } catch (err) {
       setRenaming(false);
       handleWriteError(err, "Could not rename household.");
+    } finally {
+      savingName.current = false;
     }
   };
 

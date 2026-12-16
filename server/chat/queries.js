@@ -27,8 +27,16 @@ const byCategory = async (userId, type, period, limit = 50) => {
     { $match: { userId, type, date: inRange(period) } },
     { $group: { _id: "$category", total: { $sum: "$amount" }, count: { $sum: 1 } } },
     { $lookup: { from: "categories", localField: "_id", foreignField: "_id", as: "ci" } },
-    { $unwind: "$ci" },
-    { $project: { _id: 1, name: "$ci.name", color: "$ci.color", total: 1, count: 1 } },
+    { $unwind: { path: "$ci", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: 1,
+        name: { $ifNull: ["$ci.name", "Uncategorised"] },
+        color: { $ifNull: ["$ci.color", "#5B6A76"] },
+        total: 1,
+        count: 1,
+      },
+    },
     { $sort: { total: -1 } },
     { $limit: limit },
   ]);
@@ -132,7 +140,9 @@ const detectRecurring = async (userId, now, monthsBack = 6) => {
   txs.forEach((t) => {
     const desc = normalize(t.description).replace(/\d+/g, "").replace(/\s+/g, " ").trim();
     const generic = !desc || desc === "seed" || desc === "added via chat";
-    const key = generic ? `cat:${t.category?._id}:${Math.round(t.amount / 5)}` : `desc:${desc}`;
+    // a generic description only groups by category, so an uncategorised entry has nothing to group on
+    if (generic && !t.category?._id) return;
+    const key = generic ? `cat:${t.category._id}:${Math.round(t.amount / 5)}` : `desc:${desc}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(t);
   });
@@ -163,8 +173,12 @@ const detectRecurring = async (userId, now, monthsBack = 6) => {
 const detectUnusual = async (userId, now, period) => {
   const lookbackStart = new Date(Date.UTC(period.start.getUTCFullYear(), period.start.getUTCMonth() - 3, 1));
   const history = await Transaction.find({ userId, type: "expense", date: { $gte: lookbackStart, $lt: period.start } })
-    .select("amount category")
+    .select("amount category date")
     .lean();
+  const historyMonths = Math.max(
+    1,
+    new Set(history.map((t) => `${t.date.getUTCFullYear()}-${t.date.getUTCMonth()}`)).size
+  );
   const current = await Transaction.find({ userId, type: "expense", date: inRange(period) })
     .populate("category", "name")
     .lean();
@@ -194,7 +208,8 @@ const detectUnusual = async (userId, now, period) => {
   });
   const hotCategories = [];
   curTotals.forEach((v, k) => {
-    const past = (byCat.get(k) || []).reduce((a, b) => a + b, 0) / 3;
+    // monthly average over the months the user actually has history for (1-3), not a fixed 3
+    const past = (byCat.get(k) || []).reduce((a, b) => a + b, 0) / historyMonths;
     if (past > 0 && v.total >= past * 1.5 && v.total - past >= 20) {
       hotCategories.push({ name: v.name, total: round2(v.total), usual: round2(past) });
     }

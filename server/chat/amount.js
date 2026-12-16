@@ -27,7 +27,7 @@ const maskDates = (text) => {
 };
 
 const AMOUNT_RE =
-  /(?:(?<sym>[$£€₹])|\b(?<code>rs\.?|inr|usd|gbp|eur|npr|pkr)\s*)?\s*(?<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?<mult>k\b|thousand\b|lakhs?\b|lacs?\b|million\b)?\s*(?<cur>rupees?|dollars?|bucks?|pounds?|quid|euros?|usd|gbp|eur|inr|npr|pkr)?(?![a-z0-9])/gi;
+  /(?:(?<sym>[$£€₹])|\b(?<code>rs\.?|inr|usd|gbp|eur|npr|pkr)\s*)?\s*(?<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+,\d{1,2}(?!\d)|\d+(?:\.\d+)?)\s*(?<mult>k\b|thousand\b|lakhs?\b|lacs?\b|million\b)?\s*(?<cur>rupees?|dollars?|bucks?|pounds?|quid|euros?|usd|gbp|eur|inr|npr|pkr)?(?![a-z0-9])/gi;
 
 const MULTIPLIERS = { k: 1e3, thousand: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, million: 1e6 };
 
@@ -43,7 +43,9 @@ const findAmounts = (text) => {
       continue;
     }
     const g = m.groups;
-    let value = parseFloat(g.num.replace(/,/g, ""));
+    // "12,50" is a decimal comma; "1,200" is a thousands separator
+    const num = /^\d+,\d{1,2}$/.test(g.num) ? g.num.replace(",", ".") : g.num.replace(/,/g, "");
+    let value = parseFloat(num);
     if (!Number.isFinite(value)) continue;
     if (g.mult) value *= MULTIPLIERS[g.mult.toLowerCase()] || 1;
 

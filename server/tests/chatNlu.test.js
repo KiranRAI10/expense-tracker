@@ -40,6 +40,8 @@ test("amounts: what is the price?", () => {
   const rows = [
     ["Add 25 for lunch", 25],
     ["add 1,200 for rent", 1200],
+    ["lunch 12,50", 12.5],
+    ["add 1,200.50 for rent", 1200.5],
     ["Add 2 coffees for 5 under Dining Out", 5],
     ["spent 1.5k on shopping", 1500],
     ["paid ₹500 for taxi", 500],
@@ -243,4 +245,12 @@ test("intents: what is the user asking for?", () => {
     ([text, expected]) => `${JSON.stringify(text)} → ${understand(text).intent} (expected ${expected})`
   );
   assert.deepStrictEqual(wrong, [], `${wrong.length} of ${INTENTS.length} misunderstood`);
+});
+
+test("a decimal comma stays in one entry, separate entries still split", () => {
+  const { splitEntries } = require("../chat/handlers");
+  assert.deepStrictEqual(splitEntries("lunch 12,50"), ["lunch 12,50"]);
+  assert.deepStrictEqual(splitEntries("lunch 12,50, taxi 8"), ["lunch 12,50", "taxi 8"]);
+  assert.deepStrictEqual(splitEntries("lunch 12,taxi 8"), ["lunch 12", "taxi 8"]);
+  assert.deepStrictEqual(splitEntries("rent 1,200 and coffee 3"), ["rent 1,200", "coffee 3"]);
 });

@@ -26,7 +26,8 @@ const q = require("./queries");
 
 const amt = (n) => `{{amt:${round2(n)}}}`;
 const pct = (n) => `${Math.round(n)}%`;
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const plural = (n, word) =>
+  `${n} ${n === 1 ? word : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`}`;
 
 // "in December 2026", "this week", "on Oct 25, 2026", "over the last 3 months"
 const when = (p) => {
@@ -655,8 +656,8 @@ const loadLearned = async (c) => {
   return c._learned;
 };
 
-// a comma inside a number ("1,200") is not a separator
-const SPLIT = /\s*(?:,(?!\d{3}(?!\d))|;|\n|&|\+|\band\b)\s*/i;
+// a comma between two digits ("1,200" or "12,50") is part of a number, not a separator
+const SPLIT = /\s*(?:(?<!\d),|,(?!\d)|;|\n|&|\+|\band\b)\s*/i;
 
 const splitEntries = (text) => {
   const parts = text.split(SPLIT).filter((p) => p && p.trim());
@@ -669,13 +670,16 @@ const proposalFor = async (c, segment, fallbackDate) => {
   const amountMatch = extractAmount(segment);
   if (!amountMatch) return null;
   const learned = await loadLearned(c);
-  const firstType = detectType(segment) || detectType(c.text);
+  // the entry's own words win, then the matched category, then a hint from elsewhere in the message
+  // ("groceries 40, salary 2000": "salary" must not turn the groceries into income)
+  const ownType = detectType(segment);
+  const firstType = ownType || detectType(c.text);
   let match = matchCategory(segment, c.categories, { type: firstType, learned });
   if (!match.category && !match.candidates.length && firstType) {
     // maybe the user wrote an income word but the category is an expense one
     match = matchCategory(segment, c.categories, { learned });
   }
-  const type = firstType || match.category?.type || match.candidates[0]?.type || "expense";
+  const type = ownType || match.category?.type || match.candidates[0]?.type || firstType || "expense";
   const date = parseDate(segment, c.now) || fallbackDate || startOfDay(c.now);
   const description = cleanDescription(segment, { amountRaw: amountMatch.raw, category: match.category }) || match.category?.name || "";
   return {
@@ -725,8 +729,14 @@ const add = async (c) => {
     };
   }
   const missing = proposals.filter((p) => !p.category).length;
+  const expenses = proposals.filter((p) => p.type !== "income");
+  const incomes = proposals.length - expenses.length;
+  const spent = amt(expenses.reduce((s, p) => s + p.amount, 0));
+  const summary = incomes
+    ? `${plural(expenses.length, "expense")} totalling ${spent} and ${plural(incomes, "income entry")}`
+    : `${plural(expenses.length, "entry")} totalling ${spent} in spending`;
   return {
-    text: `I found ${proposals.length} entries totalling ${amt(proposals.reduce((s, p) => s + (p.type === "income" ? 0 : p.amount), 0))} in spending.${
+    text: `I found ${summary}.${
       missing ? ` ${plural(missing, "entry")} still need${missing === 1 ? "s" : ""} a category — pick it below.` : " Check them below, edit anything, then confirm."
     }`,
     action: { type: "add_transactions", proposals },
@@ -831,6 +841,7 @@ const unknown = (c) => {
 };
 
 module.exports = {
+  splitEntries,
   help,
   greeting,
   thanks,

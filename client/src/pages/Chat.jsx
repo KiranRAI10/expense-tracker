@@ -34,7 +34,9 @@ const Chat = () => {
   const [loading, setLoading] = useState(false);
   const [signals, setSignals] = useState({}); // messageId -> "confirm" counter
   const [listening, setListening] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  // which user's saved chat is currently in state; saving is skipped until it matches storageKey
+  const [loadedKey, setLoadedKey] = useState(null);
+  const loaded = loadedKey === storageKey;
 
   const endRef = useRef(null);
   const inputRef = useRef(null);
@@ -50,15 +52,19 @@ const Chat = () => {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-      if (saved?.messages) {
-        // cards that were waiting for an answer last time are no longer safe to confirm
-        setMessages(saved.messages.map((m) => (m.actionStatus === "pending" ? { ...m, actionStatus: "expired" } : m)));
-        setContext(saved.context || null);
-      }
+      // always replace what is on screen, so one account never sees (or saves over) another's chat
+      // cards that were waiting for an answer last time are no longer safe to confirm
+      setMessages(
+        saved?.messages
+          ? saved.messages.map((m) => (m.actionStatus === "pending" ? { ...m, actionStatus: "expired" } : m))
+          : []
+      );
+      setContext(saved?.context || null);
     } catch {
-      /* corrupt storage: start fresh */
+      setMessages([]);
+      setContext(null);
     }
-    setLoaded(true);
+    setLoadedKey(storageKey);
     api.get("/categories").then(({ data }) => setCategories(data)).catch(() => {});
   }, [storageKey]);
 
@@ -166,12 +172,23 @@ const Chat = () => {
   };
 
   const undo = async (msg) => {
+    let remaining = [...msg.undoIds];
     try {
-      for (const id of msg.undoIds) await api.delete(`/transactions/${id}`);
+      for (const id of remaining) {
+        await api.delete(`/transactions/${id}`);
+        remaining = remaining.filter((x) => x !== id);
+      }
       patchMessage(msg.id, { undoIds: null });
       addMessage({ sender: "bot", text: "Undone — those entries were removed." });
     } catch {
-      addMessage({ sender: "bot", text: "I couldn't undo that. You can delete it from the Transactions page." });
+      // keep Undo for what is still there, so a retry doesn't re-delete entries that are already gone
+      patchMessage(msg.id, { undoIds: remaining.length ? remaining : null });
+      addMessage({
+        sender: "bot",
+        text: remaining.length
+          ? `I could only undo part of that. ${remaining.length} ${remaining.length === 1 ? "entry is" : "entries are"} still there; try Undo again or delete from the Transactions page.`
+          : "I couldn't undo that. You can delete it from the Transactions page.",
+      });
     }
   };
 
@@ -194,6 +211,7 @@ const Chat = () => {
       historyIdx.current -= 1;
       setInput(historyIdx.current >= 0 ? mine[mine.length - 1 - historyIdx.current] : "");
     } else if (e.key === "Escape") {
+      historyIdx.current = -1;
       setInput("");
     }
   };
