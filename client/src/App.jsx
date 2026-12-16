@@ -14,6 +14,9 @@ const Categories = lazy(() => import("./pages/Categories"));
 const Budgets = lazy(() => import("./pages/Budgets"));
 const Savings = lazy(() => import("./pages/Savings"));
 const Chat = lazy(() => import("./pages/Chat"));
+const Households = lazy(() => import("./pages/Households"));
+const HouseholdDetail = lazy(() => import("./pages/HouseholdDetail"));
+const ActivityTimeline = lazy(() => import("./pages/ActivityTimeline"));
 
 const PageLoader = () => (
   <div className="flex min-h-screen items-center justify-center bg-paper">
@@ -79,6 +82,30 @@ function App() {
                   element={
                     <PrivateRoute>
                       <Chat />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/households"
+                  element={
+                    <PrivateRoute>
+                      <Households />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/households/:id"
+                  element={
+                    <PrivateRoute>
+                      <HouseholdDetail />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/activity"
+                  element={
+                    <PrivateRoute>
+                      <ActivityTimeline />
                     </PrivateRoute>
                   }
                 />

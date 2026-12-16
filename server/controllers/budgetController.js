@@ -2,6 +2,7 @@ const Budget = require("../models/Budget");
 const Transaction = require("../models/Transaction");
 const asyncHandler = require("../middleware/asyncHandler");
 const { monthRange } = require("./transactionController");
+const { logAudit, pick, diffFields } = require("../utils/auditLogger");
 
 // @desc    Get budgets with actual spend progress for a given month
 // @route   GET /api/budgets?month=YYYY-MM
@@ -62,6 +63,19 @@ const upsertBudget = asyncHandler(async (req, res) => {
     { new: true, upsert: true, runValidators: true }
   ).populate("category", "name color");
 
+  void logAudit({
+    userId: req.user._id,
+    action: existing ? "UPDATE" : "CREATE",
+    entityType: "Budget",
+    entityId: budget._id,
+    description: existing
+      ? `Changed ${month} budget limit from ${existing.monthlyLimit} to ${budget.monthlyLimit}`
+      : `Set a ${month} budget of ${budget.monthlyLimit}`,
+    changes: existing
+      ? { monthlyLimit: { from: existing.monthlyLimit, to: budget.monthlyLimit } }
+      : { after: { month, monthlyLimit: budget.monthlyLimit } },
+  });
+
   res.status(existing ? 200 : 201).json(budget);
 });
 
@@ -79,6 +93,14 @@ const deleteBudget = asyncHandler(async (req, res) => {
     throw new Error("Not authorized");
   }
   await budget.deleteOne();
+  void logAudit({
+    userId: req.user._id,
+    action: "DELETE",
+    entityType: "Budget",
+    entityId: budget._id,
+    description: `Deleted the ${budget.month} budget of ${budget.monthlyLimit}`,
+    changes: { before: pick(budget, ["month", "monthlyLimit"]) },
+  });
   res.json({ message: "Budget deleted" });
 });
 

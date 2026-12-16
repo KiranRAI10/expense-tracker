@@ -51,7 +51,7 @@ const GoalForm = ({ initialData, onSubmit, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4">
       <div className="w-full max-w-md rounded-lg bg-paper p-6 shadow-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-ink">
+          <h2 className="font-display text-lg font-medium text-ink">
             {initialData ? "Edit goal" : "New savings goal"}
           </h2>
           <button
@@ -69,21 +69,21 @@ const GoalForm = ({ initialData, onSubmit, onClose }) => {
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Name
             </label>
             <input
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+              className="field"
               placeholder="Emergency fund"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+              <label className="field-label">
                 Target amount
               </label>
               <input
@@ -93,19 +93,19 @@ const GoalForm = ({ initialData, onSubmit, onClose }) => {
                 required
                 value={form.targetAmount}
                 onChange={(e) => setForm({ ...form, targetAmount: e.target.value })}
-                className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+                className="field font-mono"
                 placeholder="0.00"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+              <label className="field-label">
                 Currency
               </label>
               <select
                 required
                 value={form.currency}
                 onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+                className="field"
               >
               {COMMON_CURRENCIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -115,7 +115,7 @@ const GoalForm = ({ initialData, onSubmit, onClose }) => {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Target date
             </label>
             <input
@@ -123,18 +123,18 @@ const GoalForm = ({ initialData, onSubmit, onClose }) => {
               required
               value={form.targetDate}
               onChange={(e) => setForm({ ...form, targetDate: e.target.value })}
-              className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Description (optional)
             </label>
             <input
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+              className="field"
               placeholder="e.g. 3 months of living expenses"
             />
           </div>
@@ -142,7 +142,7 @@ const GoalForm = ({ initialData, onSubmit, onClose }) => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-ink py-2.5 text-sm font-medium text-white transition hover:bg-ink-light disabled:opacity-60"
+            className="btn-primary w-full !py-2.5"
           >
             {submitting ? "Saving…" : initialData ? "Save changes" : "Create goal"}
           </button>

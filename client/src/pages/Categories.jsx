@@ -183,7 +183,7 @@ const Categories = () => {
               </div>
 
               <div className="flex-1 min-w-0">
-                <h3 className="font-display text-base font-semibold text-ink">
+                <h3 className="section-title">
                   Category Is In Use
                 </h3>
                 <p className="mt-1 text-sm text-slate">
@@ -240,7 +240,7 @@ const Categories = () => {
                 type="button"
                 disabled={cascadeState.loading}
                 onClick={() => setCascadeState({ isOpen: false, category: null, count: 0, loading: false })}
-                className="rounded-lg border border-ink/10 bg-white px-4 py-2 text-sm font-medium text-slate hover:bg-paper-dim hover:text-ink transition-colors"
+                className="card px-4 py-2 text-sm font-medium text-slate hover:bg-paper-dim hover:text-ink transition-colors"
               >
                 Cancel
               </button>
@@ -252,7 +252,7 @@ const Categories = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Categories</h1>
+          <h1 className="page-title">Categories</h1>
           <p className="mt-1 text-sm text-slate">
             Manage both standard default categories and your personal custom categories.
           </p>
@@ -260,7 +260,7 @@ const Categories = () => {
 
         <button
           onClick={handleRestoreDefaults}
-          className="self-start sm:self-auto flex items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 py-1.5 text-xs font-medium text-slate hover:bg-paper-dim hover:text-ink transition-colors shadow-sm"
+          className="self-start sm:self-auto flex items-center gap-1.5 card px-3 py-1.5 text-xs font-medium text-slate hover:bg-paper-dim hover:text-ink transition-colors shadow-sm"
           title="Restore any hidden system categories"
         >
           <RefreshCw size={13} strokeWidth={1.8} />
@@ -270,37 +270,37 @@ const Categories = () => {
 
       {/* New Category Form */}
       <form onSubmit={handleCreate} className="mt-6 rounded-xl border border-ink/10 bg-white p-5 shadow-sm">
-        <h2 className="font-display text-base font-semibold text-ink flex items-center gap-2">
+        <h2 className="section-title  flex items-center gap-2">
           <Plus size={18} className="text-ledger" /> New category
         </h2>
         {error && <p className="mt-2 text-sm text-rust">{error}</p>}
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[200px]">
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Name
             </label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger"
+              className="field"
               placeholder="e.g. Pet care, Freelance"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Type
             </label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger"
+              className="field !w-auto"
             >
               <option value="expense">Expense</option>
               <option value="income">Income</option>
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Color
             </label>
             <div className="flex gap-1.5">
@@ -320,7 +320,7 @@ const Categories = () => {
           </div>
           <button
             type="submit"
-            className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light"
+            className="btn-primary"
           >
             <Plus size={16} /> Add category
           </button>
@@ -338,7 +338,7 @@ const Categories = () => {
           {["income", "expense"].map((t) => (
             <div key={t} className="rounded-xl border border-ink/10 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between pb-3 border-b border-ink/8">
-                <h2 className="font-display text-base font-semibold capitalize text-ink flex items-center gap-2">
+                <h2 className="section-title capitalize  flex items-center gap-2">
                   <span
                     className={`h-2.5 w-2.5 rounded-full ${t === "income" ? "bg-ledger" : "bg-rust"}`}
                   />
@@ -365,7 +365,7 @@ const Categories = () => {
                         />
                         <span className="text-sm font-medium text-ink truncate">{c.name}</span>
                         {!c.userId && (
-                          <span className="shrink-0 text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-paper-dim text-slate/70">
+                          <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-paper-dim text-slate/70">
                             Default
                           </span>
                         )}

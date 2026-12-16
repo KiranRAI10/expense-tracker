@@ -87,7 +87,7 @@ const NotificationDropdown = ({ placement = "bottom-right", className = "" }) =>
     <div className={`relative inline-block ${className}`} ref={containerRef}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-ink/10 bg-white text-slate transition-colors hover:border-ink/20 hover:bg-paper-dim hover:text-ink focus:outline-none shadow-sm"
+        className="relative flex h-9 w-9 items-center justify-center card text-slate transition-colors hover:border-ink/20 hover:bg-paper-dim hover:text-ink focus:outline-none shadow-sm"
         aria-label="Notifications"
         title="Notifications"
       >
@@ -107,7 +107,7 @@ const NotificationDropdown = ({ placement = "bottom-right", className = "" }) =>
           {/* Header */}
           <div className="flex items-center justify-between border-b border-ink/8 px-4 py-3 bg-paper/50 rounded-t-xl">
             <div className="flex items-center gap-2">
-              <h3 className="font-display text-sm font-semibold text-ink">Notifications</h3>
+              <h3 className="font-display text-sm font-medium text-ink">Notifications</h3>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-rust/10 px-2 py-0.5 text-[11px] font-semibold text-rust">
                   {unreadCount} unread

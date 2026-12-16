@@ -7,13 +7,26 @@ import { currentMonthStr } from "../utils/format";
 import FormattedAmount from "../components/FormattedAmount";
 import { Confirm } from "../components/Alert";
 
+// tone drives both the badge and the progress bar so they always agree
 const STATUS_CONFIG = {
-  OK: { label: "On track", color: "#3F7259", icon: CheckCircle2 },
-  WARNING: { label: "Caution", color: "#C98A2C", icon: AlertTriangle },
-  CRITICAL: { label: "Critical", color: "#B9773A", icon: AlertTriangle },
-  OVER: { label: "Over budget", color: "#C1533E", icon: AlertTriangle },
-  AT_RISK: { label: "At risk", color: "#C98A2C", icon: Clock },
+  OK: { label: "On track", tone: "ok", icon: CheckCircle2 },
+  WARNING: { label: "Getting close", tone: "warn", icon: AlertTriangle },
+  CRITICAL: { label: "Nearly used up", tone: "warn", icon: AlertTriangle },
+  OVER: { label: "Over budget", tone: "bad", icon: AlertTriangle },
+  AT_RISK: { label: "Likely to go over", tone: "warn", icon: Clock },
 };
+const TONE = {
+  ok: { badge: "bg-ledger/10 text-ledger", bar: "bg-ledger" },
+  warn: { badge: "bg-amber/10 text-amber", bar: "bg-amber" },
+  bad: { badge: "bg-rust/10 text-rust", bar: "bg-rust" },
+};
+
+const Stat = ({ label, children, tone = "text-ink" }) => (
+  <div className="card p-4 sm:p-5">
+    <p className="text-sm text-slate">{label}</p>
+    <p className={`mt-1 font-mono text-xl font-semibold ${tone}`}>{children}</p>
+  </div>
+);
 
 const Budgets = () => {
   const [month, setMonth] = useState(currentMonthStr());
@@ -80,7 +93,16 @@ const Budgets = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="mt-6 text-sm text-slate">Loading…</div>
+        <div className="space-y-4" aria-busy="true">
+          <div className="skeleton h-9 w-48" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="skeleton h-20" />
+            <div className="skeleton h-20" />
+            <div className="skeleton h-20" />
+          </div>
+          <div className="skeleton h-32" />
+          <div className="skeleton h-40" />
+        </div>
       </Layout>
     );
   }
@@ -88,19 +110,28 @@ const Budgets = () => {
   if (!data) {
     return (
       <Layout>
-        <div className="mt-6 text-sm text-slate">Error loading budgets.</div>
+        <div role="alert" className="rounded-lg bg-rust/10 px-4 py-3 text-sm text-rust">
+          {error || "Could not load budgets."}
+        </div>
       </Layout>
     );
   }
 
   const { budgets, summary, previousMonth, monthLabel } = data;
 
+  // Only count spending in categories that have a budget, so "remaining" means something.
+  const totalLimit = budgets.reduce((sum, b) => sum + b.monthlyLimit, 0);
+  const budgetedSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
+  const remaining = totalLimit - budgetedSpent;
+  const overallPct = totalLimit > 0 ? Math.round((budgetedSpent / totalLimit) * 100) : 0;
+  const overallTone = overallPct > 100 ? "bad" : overallPct >= 75 ? "warn" : "ok";
+
   return (
     <Layout>
       <Confirm
         isOpen={Boolean(deleteTarget)}
-        title="Delete Budget"
-        message="Are you sure you want to delete this category budget?"
+        title="Delete budget"
+        message="Delete this category budget? Your transactions are not affected."
         confirmText="Delete"
         cancelText="Cancel"
         loading={deleting}
@@ -108,87 +139,72 @@ const Budgets = () => {
         onCancel={() => setDeleteTarget(null)}
       />
 
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Budgets</h1>
-          <p className="mt-1 text-sm text-slate">
-            Monthly limits with spending forecasts, pace, and risk alerts.
-          </p>
+          <h1 className="page-title">Budgets</h1>
+          <p className="page-sub">Monthly limits, with a forecast of where each one is heading.</p>
         </div>
         <MonthSwitcher month={month} onChange={setMonth} />
       </div>
 
-      {summary && (
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-ink/10 bg-white p-4">
-            <p className="text-xs text-slate uppercase tracking-wide">Total limit</p>
-            <p className="font-mono text-lg font-semibold text-ink">
-              <FormattedAmount amount={summary.totalLimit} />
-            </p>
+      {budgets.length > 0 && summary && (
+        <>
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Stat label="Budgeted">
+              <FormattedAmount amount={totalLimit} />
+            </Stat>
+            <Stat label="Spent against budgets">
+              <FormattedAmount amount={budgetedSpent} />
+            </Stat>
+            <Stat label={remaining >= 0 ? "Left to spend" : "Over by"} tone={remaining >= 0 ? "text-ink" : "text-rust"}>
+              <FormattedAmount amount={Math.abs(remaining)} />
+            </Stat>
           </div>
-          <div className="rounded-lg border border-ink/10 bg-white p-4">
-            <p className="text-xs text-slate uppercase tracking-wide">Spent this month</p>
-            <p className="font-mono text-lg font-semibold text-ink">
-              <FormattedAmount amount={summary.totalSpent} />
-            </p>
+
+          <div className="card mt-4 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="section-title">{overallPct}% of your budgets used</h2>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[overallTone].badge}`}>
+                {overallTone === "ok" ? "On track" : overallTone === "warn" ? "Getting close" : "Over budget"}
+              </span>
+            </div>
+            {previousMonth && previousMonth.total !== 0 && (
+              <p className="mt-1 text-xs text-slate">
+                Total spending is {previousMonth.trend} by{" "}
+                <FormattedAmount amount={Math.abs(previousMonth.difference)} /> compared with{" "}
+                {previousMonth.monthLabel}.
+              </p>
+            )}
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${TONE[overallTone].bar}`}
+                style={{ width: `${Math.min(100, overallPct)}%` }}
+              />
+            </div>
           </div>
-          <div className="rounded-lg border border-ink/10 bg-white p-4">
-            <p className="text-xs text-slate uppercase tracking-wide">Remaining</p>
-            <p className={`font-mono text-lg font-semibold ${summary.overallStatus === "OVER" ? "text-rust" : "text-ink"}`}>
-              <FormattedAmount amount={summary.totalRemaining} />
-            </p>
-          </div>
-        </div>
+        </>
       )}
 
-      <div className="mt-4 rounded-lg border border-ink/10 bg-white p-4">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-display text-base font-semibold text-ink">Monthly progress</h2>
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
-              summary.overallStatus === "OK"
-                ? "bg-ledger/10 text-ledger"
-                : summary.overallStatus === "OVER"
-                ? "bg-rust/10 text-rust"
-                : "bg-amber/10 text-amber"
-            }`}
-          >
-            Overall: {summary.overallStatus} ({summary.overallPct}%)
-          </span>
-        </div>
-        {previousMonth && (
-          <p className="text-xs text-slate mb-3">
-            vs {previousMonth.monthLabel}: {previousMonth.total === 0 ? "N/A" : `${previousMonth.trend} by `}<FormattedAmount amount={Math.abs(previousMonth.difference)} />
+      <form onSubmit={handleCreate} className="card mt-6 p-5">
+        <h2 className="section-title">Set a budget</h2>
+        <p className="text-xs text-slate">
+          Setting one for a category that already has a budget replaces its limit.
+        </p>
+        {error && (
+          <p role="alert" className="mt-3 rounded-lg bg-rust/10 px-3 py-2 text-sm text-rust">
+            {error}
           </p>
         )}
-        <div className="h-1 w-full overflow-hidden rounded-full bg-paper-dim">
-          <div
-            className="h-full rounded-full transition-all"
-            style={{
-              width: `${Math.min(100, summary.overallPct)}%`,
-              backgroundColor:
-                summary.overallStatus === "OVER"
-                  ? "#C1533E"
-                  : summary.overallPct >= 75
-                  ? "#C98A2C"
-                  : "#3F7259",
-            }}
-          />
-        </div>
-      </div>
-
-      <form onSubmit={handleCreate} className="mt-6 rounded-lg border border-ink/10 bg-white p-5">
-        <h2 className="font-display text-base font-semibold text-ink">Set a budget</h2>
-        {error && <p className="mt-2 text-sm text-rust">{error}</p>}
-        <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label htmlFor="budget-category" className="field-label">
               Category
             </label>
             <select
+              id="budget-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger"
+              className="field"
             >
               <option value="">Select category</option>
               {categories.map((c) => (
@@ -199,110 +215,107 @@ const Budgets = () => {
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label htmlFor="budget-limit" className="field-label">
               Monthly limit
             </label>
             <input
+              id="budget-limit"
               type="number"
               min="1"
               step="1"
+              inputMode="decimal"
               value={limit}
               onChange={(e) => setLimit(e.target.value)}
-              className="w-32 rounded-md border border-ink/10 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-ledger"
+              className="field font-mono"
               placeholder="0.00"
             />
           </div>
-          <button
-            type="submit"
-            className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light"
-          >
+          <button type="submit" className="btn-primary">
             <Plus size={16} /> Save budget
           </button>
         </div>
       </form>
 
       {budgets.length === 0 ? (
-        <div className="mt-6 flex h-32 items-center justify-center rounded-lg border border-dashed border-ink/15 text-sm text-slate">
-          No budgets set for {monthLabel} yet.
+        <div className="card mt-6 flex flex-col items-center gap-1 px-6 py-12 text-center">
+          <p className="text-sm font-medium text-ink">No budgets for {monthLabel} yet</p>
+          <p className="text-sm text-slate">Pick a category above and set a limit to start tracking it.</p>
         </div>
       ) : (
         <div className="mt-6 space-y-3">
           {budgets.map((b) => {
             const cfg = STATUS_CONFIG[b.status] || STATUS_CONFIG.OK;
+            const tone = TONE[cfg.tone];
             const Icon = cfg.icon;
             return (
-              <div key={b._id} className="rounded-lg border border-ink/10 bg-white p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2.5">
+              <div key={b._id} className="card p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span
-                      className="h-2.5 w-2.5 rounded-full"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: b.category?.color }}
                     />
-                    <span className="text-sm font-medium text-ink">{b.category?.name}</span>
+                    <span className="truncate font-medium text-ink">{b.category?.name}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
-                        cfg.color === "#C1533E"
-                          ? "bg-rust/10 text-rust"
-                          : cfg.color === "#C98A2C"
-                          ? "bg-amber/10 text-amber"
-                          : "bg-ledger/10 text-ledger"
-                      }`}
-                    >
-                      <Icon size={12} strokeWidth={1.75} /> {cfg.label}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone.badge}`}>
+                      <Icon size={12} strokeWidth={2} /> {cfg.label}
                     </span>
                     <button
                       onClick={() => setDeleteTarget(b._id)}
-                      className="rounded p-1.5 text-slate hover:bg-rust/10 hover:text-rust"
-                      aria-label="Delete budget"
+                      className="rounded-md p-2 text-slate hover:bg-rust/10 hover:text-rust"
+                      aria-label={`Delete ${b.category?.name} budget`}
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={15} />
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 text-xs font-mono text-slate mb-1">
-                  <span>
-                    <FormattedAmount amount={b.spent} /> /{" "}
-                    <FormattedAmount amount={b.monthlyLimit} />
-                  </span>
-                  <span>{b.pct}% used</span>
-                  <span><FormattedAmount amount={b.remaining} /> left</span>
+
+                <div className="mt-3 flex items-baseline justify-between gap-3 text-sm">
+                  <p>
+                    <FormattedAmount amount={b.spent} className="font-mono font-semibold text-ink" />
+                    <span className="text-slate">
+                      {" "}of <FormattedAmount amount={b.monthlyLimit} className="font-mono" />
+                    </span>
+                  </p>
+                  <p className={`text-xs ${b.remaining < 0 ? "font-medium text-rust" : "text-slate"}`}>
+                    {b.remaining < 0 ? (
+                      <>
+                        <FormattedAmount amount={Math.abs(b.remaining)} className="font-mono" /> over
+                      </>
+                    ) : (
+                      <>
+                        <FormattedAmount amount={b.remaining} className="font-mono" /> left · {b.pct}% used
+                      </>
+                    )}
+                  </p>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-paper-dim mb-2">
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                   <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, b.pct)}%`,
-                      backgroundColor:
-                        b.status === "OVER"
-                          ? "#C1533E"
-                          : b.status === "AT_RISK" || b.status === "CRITICAL"
-                          ? "#C98A2C"
-                          : "#3F7259",
-                    }}
+                    className={`h-full rounded-full transition-all duration-500 ${tone.bar}`}
+                    style={{ width: `${Math.min(100, b.pct)}%` }}
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="rounded bg-paper-dim p-2">
-                    <p className="text-slate uppercase tracking-wide">Forecast</p>
-                    <p className={`font-mono text-sm ${b.forecastOverLimit ? "text-rust font-semibold" : "text-ink"}`}>
+
+                <dl className="mt-4 grid grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <dt className="text-slate">Forecast for month end</dt>
+                    <dd className={`mt-0.5 font-mono text-sm ${b.forecastOverLimit ? "font-semibold text-rust" : "text-ink"}`}>
                       <FormattedAmount amount={b.forecast} />
-                      {b.forecastOverLimit ? " (over)" : ""}
-                    </p>
+                    </dd>
                   </div>
-                  <div className="rounded bg-paper-dim p-2">
-                    <p className="text-slate uppercase tracking-wide">Daily pace</p>
-                    <p className="font-mono text-sm text-ink">
-                      <FormattedAmount amount={b.safeDailyPace} />/day
-                    </p>
+                  <div>
+                    <dt className="text-slate">Safe per day</dt>
+                    <dd className="mt-0.5 font-mono text-sm text-ink">
+                      <FormattedAmount amount={Math.max(0, b.safeDailyPace)} />
+                    </dd>
                   </div>
-                  <div className="rounded bg-paper-dim p-2">
-                    <p className="text-slate uppercase tracking-wide">Days left</p>
-                    <p className="font-mono text-sm text-ink">{b.daysRemaining}</p>
+                  <div>
+                    <dt className="text-slate">Days left</dt>
+                    <dd className="mt-0.5 font-mono text-sm text-ink">{b.daysRemaining}</dd>
                   </div>
-                </div>
-                <p className="mt-2 text-xs text-slate">{b.recommendation}</p>
+                </dl>
+                {b.recommendation && <p className="mt-3 text-xs text-slate">{b.recommendation}</p>}
               </div>
             );
           })}

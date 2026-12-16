@@ -10,8 +10,14 @@ import { formatCurrency, monthLabel } from "../utils/format";
 
 const STATUS_LABEL = { active: "Active", paused: "Paused", completed: "Completed", archived: "Archived" };
 
-const statusColor = (s) =>
-  s === "completed" ? "text-ledger" : s === "paused" ? "text-amber" : s === "archived" ? "text-slate" : "text-ink";
+const statusPill = (s) =>
+  s === "completed"
+    ? "bg-ledger/10 text-ledger"
+    : s === "paused"
+    ? "bg-amber/10 text-amber"
+    : s === "archived"
+    ? "bg-ink/5 text-slate"
+    : "bg-ink/5 text-ink";
 
 const Savings = () => {
   const socket = useSocket();
@@ -138,7 +144,7 @@ const Savings = () => {
   };
 
   const handleArchiveGoal = (id) => {
-    setConfirmMessage("Archive this goal?");
+    setConfirmMessage("Archive this goal? You can still see it, but it stops counting as active.");
     confirmResolve.current = async (confirmed) => {
       setConfirmOpen(false);
       if (!confirmed) return;
@@ -224,7 +230,13 @@ const Savings = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="flex h-screen items-center justify-center text-sm text-slate">Loading…</div>
+        <div className="space-y-4" aria-busy="true">
+          <div className="skeleton h-9 w-48" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="skeleton h-52" />
+            <div className="skeleton h-52" />
+          </div>
+        </div>
       </Layout>
     );
   }
@@ -239,19 +251,17 @@ const Savings = () => {
         onCancel={() => handleConfirm(false)}
       />
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Savings goals</h1>
-          <p className="mt-1 text-sm text-slate">
-            Plan for goals and track progress toward your target date.
-          </p>
+          <h1 className="page-title">Savings goals</h1>
+          <p className="page-sub">Set a target, then see what to put aside each month to reach it.</p>
         </div>
         <button
           onClick={() => {
             setEditingGoal(null);
             setShowGoalForm(true);
           }}
-          className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light"
+          className="btn-primary shrink-0"
         >
           <Plus size={16} /> Add goal
         </button>
@@ -259,66 +269,79 @@ const Savings = () => {
 
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {goals.length === 0 ? (
-          <div className="col-span-3 flex h-48 flex-col items-center justify-center rounded-lg border border-dashed border-ink/15 text-sm text-slate">
-            No savings goals yet. Add your first goal above.
+          <div className="card col-span-full flex flex-col items-center gap-2 px-6 py-14 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-ledger/10 text-ledger">
+              <Target size={20} />
+            </div>
+            <p className="text-sm font-medium text-ink">No savings goals yet</p>
+            <p className="text-sm text-slate">A holiday, a deposit, a rainy-day fund. Start with one.</p>
+            <button
+              onClick={() => {
+                setEditingGoal(null);
+                setShowGoalForm(true);
+              }}
+              className="btn-primary mt-2"
+            >
+              Add your first goal
+            </button>
           </div>
         ) : (
           goals.map((g) => {
             const p = g.progress || { saved: 0, remaining: g.targetAmount, percentage: 0, daysRemaining: 0, weeklyNeeded: 0, monthlyNeeded: 0, reached: false };
             return (
-              <div
+              <button
                 key={g._id}
-                className="rounded-lg border border-ink/10 bg-white p-5 hover:bg-paper-dim/30 transition cursor-pointer"
+                type="button"
+                className={`card p-5 text-left transition hover:border-ledger/40 hover:shadow-sm ${
+                  selectedGoal?._id === g._id ? "border-ledger ring-1 ring-ledger/30" : ""
+                }`}
                 onClick={() => openGoal(g)}
               >
-                <div className="flex items-center justify-between mb-3">
-                  <span className={`text-xs font-medium uppercase tracking-wide ${statusColor(g.status)}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate font-display text-lg font-medium text-ink">{g.name}</h3>
+                    {g.description && <p className="mt-0.5 truncate text-xs text-slate">{g.description}</p>}
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPill(g.status)}`}>
                     {STATUS_LABEL[g.status]}
                   </span>
-                  {g.status === "completed" && <Target size={14} className="text-ledger" />}
                 </div>
-                <h3 className="font-display text-base font-semibold text-ink truncate">{g.name}</h3>
-                <p className="mt-1 text-xs text-slate">{g.description || "No description"}</p>
-                <div className="mt-3">
-                  <div className="flex justify-between text-xs text-slate mb-1">
-                    <span>Saved</span>
-                    <span className="font-mono">{formatCurrency(p.saved, g.currency)}</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-paper-dim">
-                    <div className="h-full rounded-full bg-ledger transition-all" style={{ width: `${p.percentage}%` }} />
-                  </div>
-                  <div className="flex justify-between text-xs text-slate mt-1">
-                    <span>Remaining</span>
-                    <span className="font-mono">{formatCurrency(p.remaining, g.currency)}</span>
-                  </div>
+
+                <p className="mt-4 font-mono text-2xl font-semibold text-ink">
+                  {formatCurrency(p.saved, g.currency)}
+                  <span className="ml-1.5 text-sm font-normal text-slate">
+                    of {formatCurrency(g.targetAmount, g.currency)}
+                  </span>
+                </p>
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
+                  <div
+                    className="h-full rounded-full bg-ledger transition-all duration-500"
+                    style={{ width: `${Math.min(100, p.percentage)}%` }}
+                  />
                 </div>
-                <div className="mt-3 space-y-1 text-xs text-slate">
-                  <div className="flex justify-between">
-                    <span>Target date</span>
-                    <span>{g.targetDate ? monthLabel(g.targetDate.slice(0, 7)) : "—"}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Days left</span>
-                    <span className="font-mono">{p.daysRemaining}</span>
-                  </div>
-                  {!p.reached && g.status === "active" && (
-                    <div className="flex justify-between">
-                      <span>Needed / month</span>
-                      <span className="font-mono">{formatCurrency(p.monthlyNeeded, g.currency)}</span>
-                    </div>
-                  )}
+                <div className="mt-2 flex justify-between text-xs text-slate">
+                  <span>{p.percentage}% saved</span>
+                  <span>{g.targetDate ? `by ${monthLabel(g.targetDate.slice(0, 7))}` : "No target date"}</span>
                 </div>
-              </div>
+
+                {!p.reached && g.status === "active" && (
+                  <p className="mt-4 border-t border-ink/10 pt-3 text-xs text-slate">
+                    Put aside{" "}
+                    <span className="font-mono font-medium text-ink">{formatCurrency(p.monthlyNeeded, g.currency)}</span> a
+                    month · {p.daysRemaining} days left
+                  </p>
+                )}
+              </button>
             );
           })
         )}
       </div>
 
       {selectedGoal && (
-        <div className="mt-8 rounded-lg border border-ink/10 bg-white p-6">
+        <div className="card mt-8 p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="font-display text-lg font-semibold text-ink">{selectedGoal.name}</h2>
+              <h2 className="section-title">{selectedGoal.name}</h2>
               <p className="text-sm text-slate">
                 {selectedGoal.currency} · {STATUS_LABEL[selectedGoal.status]}
               </p>
@@ -329,14 +352,14 @@ const Savings = () => {
                   setEditingGoal(selectedGoal);
                   setShowGoalForm(true);
                 }}
-                className="rounded p-1.5 text-slate hover:bg-ink/5 hover:text-ink"
+                className="rounded-md p-2 text-slate hover:bg-ink/5 hover:text-ink"
                 aria-label="Edit goal"
               >
                 <Edit size={16} />
               </button>
               <button
                 onClick={() => handleArchiveGoal(selectedGoal._id)}
-                className="rounded p-1.5 text-slate hover:bg-rust/10 hover:text-rust"
+                className="rounded-md p-2 text-slate hover:bg-rust/10 hover:text-rust"
                 aria-label="Archive goal"
               >
                 <Trash2 size={16} />
@@ -345,26 +368,26 @@ const Savings = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div className="rounded-lg border border-ink/10 bg-white p-4">
-              <p className="text-xs text-slate uppercase">Saved</p>
+            <div className="card p-4">
+              <p className="text-xs text-slate">Saved</p>
               <p className="font-mono text-lg font-semibold text-ink">
                 {formatCurrency(selectedGoal.progress?.saved || 0, selectedGoal.currency)}
               </p>
             </div>
-            <div className="rounded-lg border border-ink/10 bg-white p-4">
-              <p className="text-xs text-slate uppercase">Remaining</p>
+            <div className="card p-4">
+              <p className="text-xs text-slate">Remaining</p>
               <p className="font-mono text-lg font-semibold text-ink">
                 {formatCurrency(selectedGoal.progress?.remaining ?? selectedGoal.targetAmount, selectedGoal.currency)}
               </p>
             </div>
-            <div className="rounded-lg border border-ink/10 bg-white p-4">
-              <p className="text-xs text-slate uppercase">Complete</p>
+            <div className="card p-4">
+              <p className="text-xs text-slate">Complete</p>
               <p className="font-mono text-lg font-semibold text-ledger">
                 {selectedGoal.progress?.percentage || 0}%
               </p>
             </div>
-            <div className="rounded-lg border border-ink/10 bg-white p-4">
-              <p className="text-xs text-slate uppercase">Days left</p>
+            <div className="card p-4">
+              <p className="text-xs text-slate">Days left</p>
               <p className="font-mono text-lg font-semibold text-ink">
                 {selectedGoal.progress?.daysRemaining || 0}
               </p>
@@ -372,8 +395,8 @@ const Savings = () => {
           </div>
 
           {!selectedGoal.progress?.reached && selectedGoal.status === "active" && (
-            <div className="rounded-lg border border-ink/10 bg-white p-4 mb-6">
-              <p className="text-xs text-slate uppercase mb-2">Suggested contribution</p>
+            <div className="card p-4 mb-6">
+              <p className="mb-2 text-sm font-medium text-ink">Suggested contribution</p>
               <div className="flex gap-3">
                 <span className="font-mono text-sm text-ink">
                   {formatCurrency(selectedGoal.progress?.monthlyNeeded || 0, selectedGoal.currency)} / month
@@ -389,19 +412,19 @@ const Savings = () => {
           )}
 
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-display text-base font-semibold text-ink">Contributions</h3>
+            <h3 className="section-title">Contributions</h3>
             <button
               onClick={() => setShowContributionForm(true)}
-              className="flex items-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ink-light"
+              className="btn-primary !px-3 !py-1.5 !text-xs"
             >
-              <Plus size={14} /> Record
+              <Plus size={14} /> Add contribution
             </button>
           </div>
 
           {contributions.length === 0 ? (
-            <p className="text-sm text-slate">No contributions recorded yet.</p>
+            <p className="text-sm text-slate">Nothing saved toward this goal yet. Record your first contribution.</p>
           ) : (
-            <div className="divide-y divide-ink/8 rounded-lg border border-ink/10 bg-white">
+            <div className="divide-y divide-ink/8 card">
               {contributions.map((c) => (
                 <div key={c._id} className="flex items-center justify-between px-4 py-3 text-sm">
                   <div className="flex items-center gap-3">
@@ -437,10 +460,10 @@ const Savings = () => {
                     )}
                     <button
                       onClick={() => handleDeleteContribution(c._id)}
-                      className="rounded p-1 text-slate/50 hover:bg-rust/10 hover:text-rust"
+                      className="rounded-md p-2 text-slate/60 hover:bg-rust/10 hover:text-rust"
                       aria-label="Delete contribution"
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>

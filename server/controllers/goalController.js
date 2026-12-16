@@ -1,6 +1,9 @@
 const Goal = require("../models/Goal");
 const Contribution = require("../models/Contribution");
 const asyncHandler = require("../middleware/asyncHandler");
+const { logAudit, pick, diffFields } = require("../utils/auditLogger");
+
+const GOAL_FIELDS = ["name", "targetAmount", "currency", "targetDate", "description", "status"];
 const { getIO } = require("../socket");
 
 const ADD_TYPES = new Set(["actual"]);
@@ -121,6 +124,14 @@ const createGoal = asyncHandler(async (req, res) => {
     ...goal.toObject(),
     progress: computeProgress(goal, []),
   });
+  void logAudit({
+    userId: req.user._id,
+    action: "CREATE",
+    entityType: "Goal",
+    entityId: goal._id,
+    description: `Created savings goal "${goal.name}" (target ${goal.targetAmount})`,
+    changes: { after: pick(goal, GOAL_FIELDS) },
+  });
   res.status(201).json(goal);
 });
 
@@ -134,6 +145,7 @@ const updateGoal = asyncHandler(async (req, res) => {
     throw new Error("Goal not found");
   }
 
+  const before = pick(goal, GOAL_FIELDS);
   const { name, targetAmount, currency, targetDate, description, status } = req.body;
   if (name !== undefined) goal.name = name;
   if (targetAmount !== undefined) {
@@ -166,6 +178,17 @@ const updateGoal = asyncHandler(async (req, res) => {
     ...goal.toObject(),
     progress,
   });
+  const changes = diffFields(before, goal, GOAL_FIELDS);
+  if (Object.keys(changes).length > 0) {
+    void logAudit({
+      userId: req.user._id,
+      action: "UPDATE",
+      entityType: "Goal",
+      entityId: goal._id,
+      description: `Edited savings goal "${goal.name}" (${Object.keys(changes).join(", ")})`,
+      changes,
+    });
+  }
   res.json(goal);
 });
 
@@ -181,6 +204,14 @@ const deleteGoal = asyncHandler(async (req, res) => {
 
   await Contribution.deleteMany({ goalId: goal._id, userId: req.user._id });
   await goal.deleteOne();
+  void logAudit({
+    userId: req.user._id,
+    action: "DELETE",
+    entityType: "Goal",
+    entityId: goal._id,
+    description: `Deleted savings goal "${goal.name}"`,
+    changes: { before: pick(goal, GOAL_FIELDS) },
+  });
   emitToUser(req.user._id, "goal:deleted", { _id: goal._id });
   res.json({ message: "Goal deleted" });
 });
