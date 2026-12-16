@@ -1,68 +1,32 @@
-
 const AuditLog = require("../models/AuditLog");
+const asyncHandler = require("../middleware/asyncHandler");
 
-// Get the audit activity timeline for the logged-in user
-const getAuditLogs = async (req, res) => {
-  try {
-    const userId = req.user?._id || req.user?.id;
+// @desc    Activity timeline for the logged-in user (newest first)
+// @route   GET /api/audit?search=&page=&limit=
+// @access  Private
+const getAuditLogs = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
+  const search = String(req.query.search || "").trim().slice(0, 100);
 
-    if (!userId) {
-      return res.status(401).json({
-        success: false,
-        message: "User authentication required",
-      });
-    }
+  const filter = { userId: req.user._id };
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.$or = ["action", "entityType", "description"].map((field) => ({
+      [field]: { $regex: escaped, $options: "i" },
+    }));
+  }
 
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(
-      100,
-      Math.max(1, parseInt(req.query.limit, 10) || 10)
-    );
-
-    const search = (req.query.search || "").trim();
-
-    const filter = { userId };
-
-    // Search activity by action, entity type or description
-    if (search) {
-      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-      filter.$or = [
-        { action: { $regex: escapedSearch, $options: "i" } },
-        { entityType: { $regex: escapedSearch, $options: "i" } },
-        { description: { $regex: escapedSearch, $options: "i" } },
-      ];
-    }
-
-    const total = await AuditLog.countDocuments(filter);
-
-    const logs = await AuditLog.find(filter)
+  const [logs, total] = await Promise.all([
+    AuditLog.find(filter)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .lean();
+      .lean(),
+    AuditLog.countDocuments(filter),
+  ]);
 
-    return res.status(200).json({
-      success: true,
-      message: "Audit logs retrieved successfully",
-      data: logs,
-      pagination: {
-        currentPage: page,
-        totalPages: Math.ceil(total / limit),
-        totalRecords: total,
-        limit,
-      },
-    });
-  } catch (error) {
-    console.error("Error retrieving audit logs:", error);
+  res.json({ logs, page, totalPages: Math.ceil(total / limit), total });
+});
 
-    return res.status(500).json({
-      success: false,
-      message: "Failed to retrieve audit logs",
-    });
-  }
-};
-
-module.exports = {
-  getAuditLogs,
-};
+module.exports = { getAuditLogs };

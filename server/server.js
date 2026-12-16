@@ -18,6 +18,8 @@ const currencyRoutes = require("./routes/currencyRoutes");
 const goalRoutes = require("./routes/goalRoutes");
 const contributionRoutes = require("./routes/contributionRoutes");
 const chatRoutes = require("./routes/chatRoutes");
+const householdRoutes = require("./routes/householdRoutes");
+const auditRoutes = require("./routes/auditRoutes");
 
 connectDB();
 
@@ -47,6 +49,8 @@ app.patch("/api/user/currency", protect, updateUserCurrency);
 app.use("/api/goals", goalRoutes);
 app.use("/api/goals/:goalId/contributions", contributionRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/households", householdRoutes);
+app.use("/api/audit", auditRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

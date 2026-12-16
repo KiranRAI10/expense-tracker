@@ -2,6 +2,9 @@ const Transaction = require("../models/Transaction");
 const Category = require("../models/Category");
 const asyncHandler = require("../middleware/asyncHandler");
 const { recalculateAfterTransaction } = require("./budgetMonitorController");
+const { logAudit, pick, diffFields } = require("../utils/auditLogger");
+
+const TX_FIELDS = ["amount", "type", "category", "description", "date"];
 
 // Helper: build a date range for a given "YYYY-MM" month string
 const monthRange = (month) => {
@@ -77,6 +80,14 @@ const createTransaction = asyncHandler(async (req, res) => {
   const txDate = new Date(transaction.date);
   const monthStr = `${txDate.getUTCFullYear()}-${String(txDate.getUTCMonth() + 1).padStart(2, "0")}`;
   void recalculateAfterTransaction(req.user._id, monthStr, req.user.currency);
+  void logAudit({
+    userId: req.user._id,
+    action: "CREATE",
+    entityType: "Transaction",
+    entityId: transaction._id,
+    description: `Added ${type} of ${amount}${description ? ` (${description})` : ""}`,
+    changes: { after: pick(transaction, TX_FIELDS) },
+  });
 
   res.status(201).json(populated);
 });
@@ -96,6 +107,7 @@ const updateTransaction = asyncHandler(async (req, res) => {
     throw new Error("Not authorized to edit this transaction");
   }
 
+  const before = pick(transaction, TX_FIELDS);
   const { amount, type, category, description, date } = req.body;
   if (amount !== undefined) transaction.amount = amount;
   if (type) transaction.type = type;
@@ -104,11 +116,23 @@ const updateTransaction = asyncHandler(async (req, res) => {
   if (date) transaction.date = date;
 
   await transaction.save();
+  // Diff before populating, otherwise `category` becomes an object instead of an id.
+  const changes = diffFields(before, transaction, TX_FIELDS);
   const populated = await transaction.populate("category", "name type color");
 
   const txDate = new Date(transaction.date);
   const monthStr = `${txDate.getUTCFullYear()}-${String(txDate.getUTCMonth() + 1).padStart(2, "0")}`;
   void recalculateAfterTransaction(req.user._id, monthStr, req.user.currency);
+  if (Object.keys(changes).length > 0) {
+    void logAudit({
+      userId: req.user._id,
+      action: "UPDATE",
+      entityType: "Transaction",
+      entityId: transaction._id,
+      description: `Edited transaction (${Object.keys(changes).join(", ")})`,
+      changes,
+    });
+  }
 
   res.json(populated);
 });
@@ -133,6 +157,16 @@ const deleteTransaction = asyncHandler(async (req, res) => {
 
   await transaction.deleteOne();
   void recalculateAfterTransaction(req.user._id, monthStr, req.user.currency);
+  void logAudit({
+    userId: req.user._id,
+    action: "DELETE",
+    entityType: "Transaction",
+    entityId: transaction._id,
+    description: `Deleted ${transaction.type} of ${transaction.amount}${
+      transaction.description ? ` (${transaction.description})` : ""
+    }`,
+    changes: { before: pick(transaction, TX_FIELDS) },
+  });
 
   res.json({ message: "Transaction deleted" });
 });

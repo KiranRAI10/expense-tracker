@@ -3,6 +3,9 @@ const Transaction = require("../models/Transaction");
 const Budget = require("../models/Budget");
 const User = require("../models/User");
 const asyncHandler = require("../middleware/asyncHandler");
+const { logAudit, pick, diffFields } = require("../utils/auditLogger");
+
+const CATEGORY_FIELDS = ["name", "type", "color"];
 
 // @desc    Get all categories available to the logged-in user (default + their own, minus hidden)
 // @route   GET /api/categories
@@ -37,6 +40,15 @@ const createCategory = asyncHandler(async (req, res) => {
     color: color || (type === "income" ? "#3F7259" : "#C1533E"),
   });
 
+  void logAudit({
+    userId: req.user._id,
+    action: "CREATE",
+    entityType: "Category",
+    entityId: category._id,
+    description: `Created ${category.type} category "${category.name}"`,
+    changes: { after: pick(category, CATEGORY_FIELDS) },
+  });
+
   res.status(201).json(category);
 });
 
@@ -56,12 +68,24 @@ const updateCategory = asyncHandler(async (req, res) => {
     throw new Error("You can only edit your own custom categories");
   }
 
+  const before = pick(category, CATEGORY_FIELDS);
   const { name, color, type } = req.body;
   if (name) category.name = name.trim();
   if (color) category.color = color;
   if (type) category.type = type;
 
   await category.save();
+  const changes = diffFields(before, category, CATEGORY_FIELDS);
+  if (Object.keys(changes).length > 0) {
+    void logAudit({
+      userId: req.user._id,
+      action: "UPDATE",
+      entityType: "Category",
+      entityId: category._id,
+      description: `Edited category "${category.name}" (${Object.keys(changes).join(", ")})`,
+      changes,
+    });
+  }
   res.json(category);
 });
 
@@ -176,6 +200,14 @@ const deleteCategory = asyncHandler(async (req, res) => {
 
   await Budget.deleteMany({ category: category._id });
   await category.deleteOne();
+  void logAudit({
+    userId: req.user._id,
+    action: "DELETE",
+    entityType: "Category",
+    entityId: category._id,
+    description: `Deleted category "${category.name}"${cascade ? ` (transactions: ${cascade})` : ""}`,
+    changes: { before: pick(category, CATEGORY_FIELDS) },
+  });
 
   res.json({ message: "Category deleted successfully" });
 });

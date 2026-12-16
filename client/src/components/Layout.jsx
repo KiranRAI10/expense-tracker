@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Receipt, Tags, Wallet, Target, Bot, LogOut } from "lucide-react";
+import { LayoutDashboard, Receipt, Tags, Wallet, Target, Bot, Users, History, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency, COMMON_CURRENCIES } from "../context/CurrencyContext";
 import NotificationDropdown from "./NotificationDropdown";
@@ -9,7 +9,9 @@ const navItems = [
   { to: "/transactions", label: "Transactions", icon: Receipt },
   { to: "/budgets", label: "Budgets", icon: Wallet },
   { to: "/savings", label: "Savings", icon: Target },
+  { to: "/households", label: "Household", icon: Users },
   { to: "/categories", label: "Categories", icon: Tags },
+  { to: "/activity", label: "Activity", icon: History },
   { to: "/chat", label: "Chat", icon: Bot },
 ];
 

@@ -1,23 +1,11 @@
 # Shared household budgets
 
 Collaborative budgets with member roles, shared totals and safe handling of
-simultaneous updates. **No existing file is modified** – everything is new. Three
-optional one-line hookups (route mount, page routes, sidebar link) are provided
-as `household-integration.patch`.
-
-## Add it on a new branch
-
-```bash
-cd expense-tracker-main
-git checkout -b feature/shared-households
-unzip -n household-feature.zip          # -n = never overwrite an existing file
-git apply household-integration.patch   # mounts the API, adds the pages and the sidebar link
-git add -A && git commit -m "Add shared household budgets"
-```
+simultaneous updates. The feature is fully wired in: the API is mounted at `/api/households`, the pages are routed
+at `/households` and `/households/:id`, and **Household** appears in the sidebar.
 
 No new npm packages and no new environment variables are needed – it uses your
-existing `MONGO_URI`, `JWT_SECRET` and socket.io setup. Restart the server and
-open **Household** in the sidebar.
+existing `MONGO_URI`, `JWT_SECRET` and socket.io setup.
 
 ## New files
 
@@ -34,7 +22,7 @@ open **Household** in the sidebar.
 | `utils/householdRoles.js` | the role/permission rules (pure functions) |
 | `utils/householdEvents.js` | real-time push to members via existing socket rooms |
 | `utils/httpError.js` | error helper that can carry the "current version" on a 409 |
-| `tests/householdRoles.test.js` | unit tests: `node --test` |
+| `tests/householdRoles.test.js` | unit tests: `npm test` |
 | `scripts/householdConcurrencyCheck.js` | live check against a running server |
 
 | Frontend (`client/src/`) | Purpose |
@@ -112,7 +100,7 @@ DELETE /:id/budgets/:budgetId?version=N
 
 ```bash
 cd server
-node --test                               # role rules, no database needed
+npm test                                  # role rules + audit log rules, no database needed
 npm run dev                               # in another terminal
 node scripts/householdConcurrencyCheck.js # needs `npm run seed` done once
 ```
