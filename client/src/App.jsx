@@ -17,6 +17,7 @@ const Chat = lazy(() => import("./pages/Chat"));
 const Households = lazy(() => import("./pages/Households"));
 const HouseholdDetail = lazy(() => import("./pages/HouseholdDetail"));
 const ActivityTimeline = lazy(() => import("./pages/ActivityTimeline"));
+const Reports = lazy(() => import("./pages/Reports"));
 
 const PageLoader = () => (
   <div className="flex min-h-screen items-center justify-center bg-paper">
@@ -106,6 +107,14 @@ function App() {
                   element={
                     <PrivateRoute>
                       <ActivityTimeline />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/reports"
+                  element={
+                    <PrivateRoute>
+                      <Reports />
                     </PrivateRoute>
                   }
                 />
