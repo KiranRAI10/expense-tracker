@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Search } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 import Layout from "../components/Layout";
 import MonthSwitcher from "../components/MonthSwitcher";
@@ -10,7 +9,6 @@ import { currentMonthStr } from "../utils/format";
 import { Confirm } from "../components/Alert";
 
 const Transactions = () => {
-  const { user } = useAuth();
   const [month, setMonth] = useState(currentMonthStr());
   const [type, setType] = useState("");
   const [category, setCategory] = useState("");
@@ -60,6 +58,11 @@ const Transactions = () => {
     return () => clearTimeout(timeout);
   }, [loadTransactions, search]);
 
+  const openNew = () => {
+    setEditing(null);
+    setShowForm(true);
+  };
+
   const handleCreate = async (payload) => {
     await api.post("/transactions", payload);
     await loadTransactions();
@@ -88,8 +91,8 @@ const Transactions = () => {
     <Layout>
       <Confirm
         isOpen={Boolean(deleteTarget)}
-        title="Delete Transaction"
-        message="Are you sure you want to permanently delete this transaction from your ledger?"
+        title="Delete transaction"
+        message="Are you sure you want to permanently delete this transaction?"
         confirmText="Delete"
         cancelText="Cancel"
         loading={deleting}
@@ -97,19 +100,13 @@ const Transactions = () => {
         onCancel={() => setDeleteTarget(null)}
       />
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Transactions</h1>
-          <p className="mt-1 text-sm text-slate">Every entry in your ledger, filterable by month.</p>
+          <h1 className="page-title">Transactions</h1>
+          <p className="page-sub">Every entry, grouped by day.</p>
         </div>
-        <button
-          onClick={() => {
-            setEditing(null);
-            setShowForm(true);
-          }}
-          className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light"
-        >
-          <Plus size={16} /> Add
+        <button onClick={openNew} className="btn-primary shrink-0">
+          <Plus size={16} /> Add transaction
         </button>
       </div>
 
@@ -119,7 +116,7 @@ const Transactions = () => {
         <select
           value={type}
           onChange={(e) => setType(e.target.value)}
-          className="rounded-md border border-ink/10 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-ledger"
+          className="field !w-auto"
         >
           <option value="">All types</option>
           <option value="income">Income</option>
@@ -129,7 +126,7 @@ const Transactions = () => {
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="rounded-md border border-ink/10 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-ledger"
+          className="field !w-auto"
         >
           <option value="">All categories</option>
           {categories.map((c) => (
@@ -145,23 +142,27 @@ const Transactions = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search descriptions…"
-            className="w-full rounded-md border border-ink/10 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-ledger"
+            placeholder="Search descriptions"
+            className="field !pl-9"
           />
         </div>
       </div>
 
       {error && (
-        <div className="mt-4 rounded-md bg-rust/10 px-3 py-2 text-sm text-rust">{error}</div>
+        <div role="alert" className="mt-4 rounded-lg bg-rust/10 px-3 py-2 text-sm text-rust">{error}</div>
       )}
 
       <div className="mt-5">
         {loading ? (
-          <div className="flex h-40 items-center justify-center text-sm text-slate">Loading…</div>
+          <div className="space-y-3" aria-busy="true">
+            <div className="skeleton h-16 w-full" />
+            <div className="skeleton h-16 w-full" />
+            <div className="skeleton h-16 w-full" />
+          </div>
         ) : (
           <TransactionList
             transactions={transactions}
-            currency={user?.currency}
+            onAdd={openNew}
             onEdit={(t) => {
               setEditing(t);
               setShowForm(true);

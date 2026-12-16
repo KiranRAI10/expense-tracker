@@ -13,7 +13,7 @@ const TONE = {
 const STATUS_BAR = { OK: "bg-ledger", WARNING: "bg-amber", CRITICAL: "bg-amber", OVER: "bg-rust" };
 
 const Title = ({ children }) =>
-  children ? <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate">{children}</p> : null;
+  children ? <p className="mb-2 text-[11px] font-medium text-slate">{children}</p> : null;
 
 const Bar = ({ pct, className = "bg-ledger", color }) => (
   <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
@@ -28,7 +28,7 @@ const Kpis = ({ items }) => (
   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
     {items.map((item) => (
       <div key={item.label} className="rounded-md border border-ink/10 bg-white px-3 py-2">
-        <p className="text-[11px] uppercase tracking-wide text-slate">{item.label}</p>
+        <p className="text-[11px] text-slate">{item.label}</p>
         <p className={`mt-0.5 font-mono text-sm font-semibold ${TONE[item.tone] || "text-ink"}`}>
           {item.signed && item.amount > 0 ? "+" : ""}
           <FormattedAmount amount={item.amount} />

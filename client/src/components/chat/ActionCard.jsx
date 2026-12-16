@@ -117,7 +117,7 @@ const ActionCard = ({ action, categories, status, signal, onResolve, onCancel })
           {rows.map((r, i) => (
             <div key={i} className="grid grid-cols-2 gap-2 rounded-md bg-white p-2 sm:grid-cols-12">
               <label className="col-span-1 sm:col-span-2">
-                <span className="mb-0.5 block text-[10px] uppercase text-slate">Amount</span>
+                <span className="mb-0.5 block text-[10px] text-slate">Amount</span>
                 <input
                   type="number"
                   min="0.01"
@@ -128,7 +128,7 @@ const ActionCard = ({ action, categories, status, signal, onResolve, onCancel })
                 />
               </label>
               <label className="col-span-1 sm:col-span-4">
-                <span className="mb-0.5 block text-[10px] uppercase text-slate">Category</span>
+                <span className="mb-0.5 block text-[10px] text-slate">Category</span>
                 <select
                   value={r.category}
                   onChange={(e) => pickCategory(i, e.target.value)}
@@ -145,11 +145,11 @@ const ActionCard = ({ action, categories, status, signal, onResolve, onCancel })
                 </select>
               </label>
               <label className="col-span-1 sm:col-span-3">
-                <span className="mb-0.5 block text-[10px] uppercase text-slate">Date</span>
+                <span className="mb-0.5 block text-[10px] text-slate">Date</span>
                 <input type="date" value={r.date} onChange={(e) => updateRow(i, { date: e.target.value })} className={inputCls} />
               </label>
               <label className="col-span-1 sm:col-span-3">
-                <span className="mb-0.5 block text-[10px] uppercase text-slate">Note</span>
+                <span className="mb-0.5 block text-[10px] text-slate">Note</span>
                 <input
                   type="text"
                   maxLength={80}

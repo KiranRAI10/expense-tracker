@@ -301,7 +301,7 @@ const HouseholdDetail = () => {
                     if (e.key === "Enter") saveName();
                     if (e.key === "Escape") setRenaming(false);
                   }}
-                  className="rounded-md border border-ink/10 bg-white px-3 py-1.5 font-display text-xl font-semibold text-ink outline-none focus:border-ledger"
+                  className="field !w-auto"
                 />
                 <button onClick={saveName} className="rounded p-1.5 text-ledger hover:bg-ledger/10" aria-label="Save name">
                   <Check size={16} />
@@ -312,7 +312,7 @@ const HouseholdDetail = () => {
               </div>
             ) : (
               <>
-                <h1 className="font-display text-2xl font-semibold text-ink">{household.name}</h1>
+                <h1 className="page-title">{household.name}</h1>
                 <RoleBadge role={household.myRole} />
                 {can("household:update") && (
                   <button
@@ -352,8 +352,8 @@ const HouseholdDetail = () => {
       </div>
 
       {/* Who paid what */}
-      <div className="mt-4 rounded-lg border border-ink/10 bg-white p-5">
-        <h2 className="font-display text-base font-semibold text-ink">Who spent what</h2>
+      <div className="mt-4 card p-5">
+        <h2 className="section-title">Who spent what</h2>
         {summary.totals.expense === 0 ? (
           <p className="mt-2 text-sm text-slate">No shared spending this month yet.</p>
         ) : (
@@ -382,17 +382,17 @@ const HouseholdDetail = () => {
 
       {/* Budgets */}
       <div className="mt-6">
-        <h2 className="font-display text-base font-semibold text-ink">Shared budgets</h2>
+        <h2 className="section-title">Shared budgets</h2>
 
         {can("budget:manage") && (
-          <form onSubmit={saveBudget} className="mt-3 rounded-lg border border-ink/10 bg-white p-5">
+          <form onSubmit={saveBudget} className="mt-3 card p-5">
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">Category</label>
+                <label className="field-label">Category</label>
                 <select
                   value={budgetCategory}
                   onChange={(e) => setBudgetCategory(e.target.value)}
-                  className="rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger"
+                  className="field !w-auto"
                 >
                   <option value="">Select category</option>
                   {expenseCategories.map((c) => (
@@ -403,20 +403,20 @@ const HouseholdDetail = () => {
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">Monthly limit</label>
+                <label className="field-label">Monthly limit</label>
                 <input
                   type="number"
                   min="1"
                   step="1"
                   value={budgetLimit}
                   onChange={(e) => setBudgetLimit(e.target.value)}
-                  className="w-32 rounded-md border border-ink/10 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-ledger"
+                  className="field w-32 font-mono"
                   placeholder="0.00"
                 />
               </div>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light"
+                className="btn-primary"
               >
                 <Plus size={16} /> Save budget
               </button>
@@ -425,7 +425,7 @@ const HouseholdDetail = () => {
         )}
 
         {summary.budgets.length === 0 ? (
-          <div className="mt-3 flex h-24 items-center justify-center rounded-lg border border-dashed border-ink/15 text-sm text-slate">
+          <div className="mt-3 flex h-24 items-center justify-center rounded-xl border border-dashed border-ink/20 bg-white/50 px-4 text-center text-sm text-slate">
             No shared budgets set for this month.
           </div>
         ) : (
@@ -433,7 +433,7 @@ const HouseholdDetail = () => {
             {summary.budgets.map((b) => {
               const cfg = STATUS_STYLE[b.status] || STATUS_STYLE.OK;
               return (
-                <div key={b._id} className="rounded-lg border border-ink/10 bg-white p-4">
+                <div key={b._id} className="card p-4">
                   <div className="mb-2 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: b.category.color }} />
@@ -479,13 +479,13 @@ const HouseholdDetail = () => {
       {/* Entries */}
       <div className="mt-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-base font-semibold text-ink">
+          <h2 className="section-title">
             Shared entries <span className="font-mono text-sm text-slate">({expenses.total})</span>
           </h2>
           {can("expense:create") && (
             <button
               onClick={() => setFormState({ open: true, entry: null })}
-              className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light"
+              className="btn-primary"
             >
               <Plus size={16} /> Add entry
             </button>
@@ -493,11 +493,11 @@ const HouseholdDetail = () => {
         </div>
 
         {expenses.expenses.length === 0 ? (
-          <div className="mt-3 flex h-24 items-center justify-center rounded-lg border border-dashed border-ink/15 text-sm text-slate">
+          <div className="mt-3 flex h-24 items-center justify-center rounded-xl border border-dashed border-ink/20 bg-white/50 px-4 text-center text-sm text-slate">
             Nothing recorded for this month yet.
           </div>
         ) : (
-          <div className="mt-3 divide-y divide-ink/5 rounded-lg border border-ink/10 bg-white">
+          <div className="mt-3 divide-y divide-ink/5 card">
             {expenses.expenses.map((e) => (
               <div key={e._id} className="flex items-center gap-3 px-4 py-3">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: e.category?.color }} />

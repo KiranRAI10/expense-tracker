@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,6 +8,71 @@ html, body, #root {
 
 body {
   @apply bg-paper text-ink font-body antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* Numbers line up in every column */
+.font-mono, .tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid theme('colors.ledger.DEFAULT');
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: theme('colors.ledger.DEFAULT');
+  color: #fff;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-ink/10 bg-white;
+  }
+  .page-title {
+    @apply font-display text-[1.75rem] font-medium leading-tight tracking-tight text-ink;
+  }
+  .page-sub {
+    @apply mt-1 text-sm text-slate;
+  }
+  .section-title {
+    @apply font-display text-lg font-medium text-ink;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-ledger text-white hover:bg-ledger-dark;
+  }
+  .btn-secondary {
+    @apply btn border border-ink/15 bg-white text-ink hover:bg-paper-dim;
+  }
+  .btn-danger {
+    @apply btn bg-rust text-white hover:bg-rust/90;
+  }
+  .btn-ghost {
+    @apply btn text-slate hover:bg-ink/5 hover:text-ink;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-xs font-medium text-slate;
+  }
+  .field {
+    @apply w-full rounded-lg border border-ink/15 bg-white px-3 py-2 text-sm text-ink placeholder:text-slate/60 transition focus:border-ledger focus:outline-none focus:ring-2 focus:ring-ledger/20;
+  }
+
+  /* Green-bar ledger paper: every other row is faintly tinted */
+  .greenbar > :nth-child(even) {
+    background-color: theme('colors.ledger.DEFAULT / 0.035');
+  }
+
+  /* Loading placeholder */
+  .skeleton {
+    @apply animate-pulse rounded-md bg-ink/[0.06];
+  }
 }
 
 /* Dotted ledger leader between a description and its amount */
@@ -22,23 +85,30 @@ body {
   flex: 1;
   border-bottom: 1px dotted theme('colors.slate.DEFAULT');
   transform: translateY(-3px);
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
-::selection {
-  background: #3F7259;
-  color: #F7F5F0;
-}
-
-/* Custom scrollbar to match the ledger theme */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3D4A59;
-  border-radius: 4px;
+  background: rgb(20 33 43 / 0.18);
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(20 33 43 / 0.32);
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

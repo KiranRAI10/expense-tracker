@@ -225,7 +225,7 @@ const Chat = () => {
       <div className="mx-auto max-w-3xl">
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-2 font-display text-2xl font-semibold text-ink">
+            <h1 className="flex items-center gap-2 page-title">
               <Bot size={24} strokeWidth={1.75} /> Ledger Assistant
             </h1>
             <p className="mt-1 text-sm text-slate">
@@ -244,7 +244,7 @@ const Chat = () => {
         </div>
 
         <div
-          className="mb-4 h-[62vh] overflow-y-auto rounded-lg border border-ink/10 bg-white p-4 shadow-sm"
+          className="mb-4 h-[62vh] overflow-y-auto card p-4 shadow-sm"
           role="log"
           aria-live="polite"
           aria-label="Conversation"

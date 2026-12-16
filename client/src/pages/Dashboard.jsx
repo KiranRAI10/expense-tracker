@@ -48,45 +48,37 @@ const Dashboard = () => {
 
   return (
     <Layout>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">
-            Welcome back, {user?.name?.split(" ")[0]}
-          </h1>
-          <p className="mt-1 text-sm text-slate">Here's how your money moved this month.</p>
+          <h1 className="page-title">Hello, {user?.name?.split(" ")[0]}</h1>
+          <p className="page-sub">Here's how your money moved this month.</p>
         </div>
         <MonthSwitcher month={month} onChange={setMonth} />
       </div>
 
       <div className="mt-6">
-        <SummaryCards summary={summary} currency={user?.currency} />
+        <SummaryCards summary={summary} loading={loading} />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="rounded-lg border border-ink/10 bg-white p-5 lg:col-span-2">
-          <h2 className="font-display text-base font-semibold text-ink">Spending by category</h2>
-          <p className="text-xs text-slate">Where this month's expenses went</p>
+      <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="card p-5 sm:p-6">
+          <h2 className="section-title">Where it went</h2>
+          <p className="text-xs text-slate">Expenses by category this month</p>
           <div className="mt-2">
             {loading ? (
-              <div className="flex h-64 items-center justify-center text-sm text-slate">
-                Loading…
-              </div>
+              <div className="skeleton h-56 w-full" />
             ) : (
               <CategoryPieChart data={byCategory} currency={user?.currency} />
             )}
           </div>
         </div>
 
-        <div className="rounded-lg border border-ink/10 bg-white p-5 lg:col-span-3">
-          <h2 className="font-display text-base font-semibold text-ink">
-            Income vs. expenses, {month.split("-")[0]}
-          </h2>
-          <p className="text-xs text-slate">Monthly trend for the year</p>
+        <div className="card p-5 sm:p-6">
+          <h2 className="section-title">Income and expenses in {month.split("-")[0]}</h2>
+          <p className="text-xs text-slate">Month by month</p>
           <div className="mt-2">
             {loading ? (
-              <div className="flex h-64 items-center justify-center text-sm text-slate">
-                Loading…
-              </div>
+              <div className="skeleton h-56 w-full" />
             ) : (
               <TrendChart data={trend} currency={user?.currency} />
             )}

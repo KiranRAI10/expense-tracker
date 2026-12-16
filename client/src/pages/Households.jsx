@@ -68,7 +68,7 @@ const Households = () => {
   return (
     <Layout>
       <div className="mb-2">
-        <h1 className="font-display text-2xl font-semibold text-ink">Households</h1>
+        <h1 className="page-title">Households</h1>
         <p className="mt-1 text-sm text-slate">
           Shared budgets and expenses with the people you live with. Everyone sees the same totals,
           in real time.
@@ -78,11 +78,11 @@ const Households = () => {
       {error && <p className="mt-3 text-sm text-rust">{error}</p>}
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <form onSubmit={handleCreate} className="rounded-lg border border-ink/10 bg-white p-5">
-          <h2 className="font-display text-base font-semibold text-ink">Create a household</h2>
+        <form onSubmit={handleCreate} className="card p-5">
+          <h2 className="section-title">Create a household</h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1">
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+              <label className="field-label">
                 Name
               </label>
               <input
@@ -90,39 +90,39 @@ const Households = () => {
                 maxLength={60}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger"
+                className="field"
                 placeholder="e.g. Flat 4B"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light disabled:opacity-50"
+              className="btn-primary"
             >
               <Plus size={16} /> Create
             </button>
           </div>
         </form>
 
-        <form onSubmit={handleJoin} className="rounded-lg border border-ink/10 bg-white p-5">
-          <h2 className="font-display text-base font-semibold text-ink">Join with an invite code</h2>
+        <form onSubmit={handleJoin} className="card p-5">
+          <h2 className="section-title">Join with an invite code</h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1">
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+              <label className="field-label">
                 Invite code
               </label>
               <input
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 font-mono text-sm tracking-widest outline-none focus:border-ledger"
+                className="field font-mono"
                 placeholder="A1B2C3D4"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-light disabled:opacity-50"
+              className="btn-primary"
             >
               <LogIn size={16} /> Join
             </button>
@@ -133,7 +133,7 @@ const Households = () => {
       {loading ? (
         <div className="mt-6 text-sm text-slate">Loading…</div>
       ) : households.length === 0 ? (
-        <div className="mt-6 flex h-32 items-center justify-center rounded-lg border border-dashed border-ink/15 text-sm text-slate">
+        <div className="mt-6 flex h-32 items-center justify-center rounded-xl border border-dashed border-ink/20 bg-white/50 px-4 text-center text-sm text-slate">
           You are not in a household yet. Create one or join with an invite code.
         </div>
       ) : (
@@ -142,7 +142,7 @@ const Households = () => {
             <Link
               key={h._id}
               to={`/households/${h._id}`}
-              className="flex items-center justify-between rounded-lg border border-ink/10 bg-white p-4 transition hover:border-ledger/40"
+              className="flex items-center justify-between card p-4 transition hover:border-ledger/40"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-md bg-ledger/10 text-ledger">

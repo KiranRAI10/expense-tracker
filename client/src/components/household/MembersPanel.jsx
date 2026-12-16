@@ -56,7 +56,7 @@ const MembersPanel = ({ household, currentUserId, onSetRole, onRemove, onTransfe
   };
 
   return (
-    <div className="rounded-lg border border-ink/10 bg-white p-5">
+    <div className="card p-5">
       <Confirm
         isOpen={Boolean(confirm)}
         title={confirm ? confirmCopy[confirm.kind].title : ""}
@@ -69,14 +69,14 @@ const MembersPanel = ({ household, currentUserId, onSetRole, onRemove, onTransfe
       />
 
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-base font-semibold text-ink">
+        <h2 className="section-title">
           Members <span className="font-mono text-sm text-slate">({household.members.length})</span>
         </h2>
       </div>
 
       {can("invite:manage") && household.inviteCode && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-paper-dim px-3 py-2">
-          <span className="text-xs font-medium uppercase tracking-wide text-slate">Invite code</span>
+          <span className="text-xs font-medium text-slate">Invite code</span>
           <span className="font-mono text-sm font-semibold tracking-widest text-ink">
             {household.inviteCode}
           </span>
@@ -104,7 +104,7 @@ const MembersPanel = ({ household, currentUserId, onSetRole, onRemove, onTransfe
           const roles = assignableRoles(household.myRole, m.role);
           return (
             <li key={m.user._id} className="flex flex-wrap items-center gap-3 py-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ledger/10 font-display text-xs font-bold text-ledger ring-1 ring-ledger/20">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ledger/10 font-display text-xs font-medium text-ledger ring-1 ring-ledger/20">
                 {m.user.name?.charAt(0)?.toUpperCase() || "U"}
               </div>
               <div className="min-w-0 flex-1">

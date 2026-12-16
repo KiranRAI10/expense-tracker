@@ -40,7 +40,7 @@ const ContributionForm = ({ goal, onSubmit, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4">
       <div className="w-full max-w-md rounded-lg bg-paper p-6 shadow-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-ink">Record contribution</h2>
+          <h2 className="font-display text-lg font-medium text-ink">Record contribution</h2>
           <button
             onClick={onClose}
             className="rounded p-1 text-slate hover:bg-ink/5 hover:text-ink"
@@ -75,7 +75,7 @@ const ContributionForm = ({ goal, onSubmit, onClose }) => {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Amount ({goal.currency})
             </label>
             <input
@@ -85,13 +85,13 @@ const ContributionForm = ({ goal, onSubmit, onClose }) => {
               required
               value={form.amount}
               onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+              className="field font-mono"
               placeholder="0.00"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Date
             </label>
             <input
@@ -99,18 +99,18 @@ const ContributionForm = ({ goal, onSubmit, onClose }) => {
               required
               value={form.date}
               onChange={(e) => setForm({ ...form, date: e.target.value })}
-              className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate">
+            <label className="field-label">
               Description (optional)
             </label>
             <input
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ledger focus:ring-1 focus:ring-ledger"
+              className="field"
               placeholder="Optional note"
             />
           </div>
@@ -122,7 +122,7 @@ const ContributionForm = ({ goal, onSubmit, onClose }) => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-ink py-2.5 text-sm font-medium text-white transition hover:bg-ink-light disabled:opacity-60"
+            className="btn-primary w-full !py-2.5"
           >
             {submitting ? "Recording…" : "Record"}
           </button>

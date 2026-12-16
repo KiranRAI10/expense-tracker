@@ -74,64 +74,108 @@ const ActivityTimeline = () => {
     return () => controller.abort();
   }, [debouncedSearch, page]);
 
+  // Group entries by calendar day so a long history is easy to scan
+  const groups = [];
+  for (const log of logs) {
+    const key = new Date(log.createdAt).toDateString();
+    let g = groups[groups.length - 1];
+    if (!g || g.key !== key) {
+      g = { key, date: new Date(log.createdAt), items: [] };
+      groups.push(g);
+    }
+    g.items.push(log);
+  }
+  const dayHeading = (d) => {
+    const today = new Date();
+    const yesterday = new Date(Date.now() - 86400000);
+    if (d.toDateString() === today.toDateString()) return "Today";
+    if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+    return d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  };
+
   return (
     <Layout>
-      <h1 className="font-display text-2xl font-semibold text-ink">Activity</h1>
-      <p className="mt-1 text-sm text-slate">
-        A permanent record of changes to your transactions, budgets, goals and categories.
+      <h1 className="page-title">Activity</h1>
+      <p className="page-sub">
+        A permanent record of changes to your transactions, budgets, goals and categories. Entries can't be edited or removed.
       </p>
 
       <div className="relative mt-6 max-w-md">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate" />
         <input
-          type="text"
+          type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search activity…"
-          className="w-full rounded-md border border-ink/10 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-ledger"
+          placeholder="Search activity"
+          aria-label="Search activity"
+          className="field !pl-9"
         />
       </div>
 
       {error && (
-        <div className="mt-4 rounded-md bg-rust/10 px-3 py-2 text-sm text-rust">{error}</div>
+        <div role="alert" className="mt-4 rounded-lg bg-rust/10 px-3 py-2 text-sm text-rust">
+          {error}
+        </div>
       )}
 
-      <div className="mt-5 space-y-3">
+      <div className="mt-6">
         {loading ? (
-          <div className="flex h-40 items-center justify-center text-sm text-slate">Loading…</div>
+          <div className="space-y-3" aria-busy="true">
+            <div className="skeleton h-14" />
+            <div className="skeleton h-14" />
+            <div className="skeleton h-14" />
+          </div>
         ) : logs.length === 0 && !error ? (
-          <div className="rounded-lg border border-ink/10 bg-white px-4 py-10 text-center text-sm text-slate">
-            No activity found.
+          <div className="card px-6 py-12 text-center">
+            <p className="text-sm font-medium text-ink">
+              {debouncedSearch ? "No matching activity" : "No activity yet"}
+            </p>
+            <p className="mt-1 text-sm text-slate">
+              {debouncedSearch
+                ? "Try a different word."
+                : "Changes you make from now on will be recorded here."}
+            </p>
           </div>
         ) : (
-          logs.map((log) => {
-            const style = ACTION_STYLES[log.action] || ACTION_STYLES.UPDATE;
-            const Icon = style.icon;
-            return (
-              <div
-                key={log._id}
-                className="flex items-start gap-3 rounded-lg border border-ink/10 bg-white p-4"
-              >
-                <div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${style.cls}`}
-                >
-                  <Icon size={15} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-ink">{log.description}</p>
-                  <p className="mt-0.5 text-xs text-slate">
-                    {style.label} · {log.entityType} · {new Date(log.createdAt).toLocaleString()}
-                  </p>
-                  <ChangeSummary changes={log.changes} />
-                </div>
-              </div>
-            );
-          })
+          <div className="space-y-5">
+            {groups.map((g) => (
+              <section key={g.key}>
+                <h2 className="mb-1.5 px-1 text-sm font-medium text-ink">{dayHeading(g.date)}</h2>
+                <ul className="card divide-y divide-ink/5 overflow-hidden">
+                  {g.items.map((log) => {
+                    const style = ACTION_STYLES[log.action] || ACTION_STYLES.UPDATE;
+                    const Icon = style.icon;
+                    return (
+                      <li key={log._id} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+                        <div
+                          className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${style.cls}`}
+                          title={style.label}
+                        >
+                          <Icon size={14} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-ink">{log.description}</p>
+                          <p className="mt-0.5 text-xs text-slate">
+                            {style.label} {log.entityType.toLowerCase()} ·{" "}
+                            {new Date(log.createdAt).toLocaleTimeString(undefined, {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </p>
+                          <ChangeSummary changes={log.changes} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
       </div>
 
       {totalPages > 1 && (
-        <div className="mt-5 flex items-center justify-between text-sm text-slate">
+        <div className="mt-5 flex items-center justify-between gap-3 text-sm text-slate">
           <span>
             Page {page} of {totalPages} · {total} entries
           </span>
@@ -140,7 +184,7 @@ const ActivityTimeline = () => {
               type="button"
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}
-              className="flex items-center gap-1 rounded-md border border-ink/10 bg-white px-3 py-1.5 text-ink disabled:opacity-40"
+              className="btn-secondary !px-3 !py-1.5"
             >
               <ChevronLeft size={14} /> Previous
             </button>
@@ -148,7 +192,7 @@ const ActivityTimeline = () => {
               type="button"
               disabled={page >= totalPages || loading}
               onClick={() => setPage((p) => p + 1)}
-              className="flex items-center gap-1 rounded-md border border-ink/10 bg-white px-3 py-1.5 text-ink disabled:opacity-40"
+              className="btn-secondary !px-3 !py-1.5"
             >
               Next <ChevronRight size={14} />
             </button>

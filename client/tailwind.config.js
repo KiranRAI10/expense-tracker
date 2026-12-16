@@ -5,34 +5,34 @@ export default {
     extend: {
       colors: {
         ink: {
-          DEFAULT: "#1B2430",
-          light: "#28333F",
-          muted: "#3D4A59",
+          DEFAULT: "#14212B",
+          light: "#1F2F3B",
+          muted: "#3A4B58",
         },
         paper: {
-          DEFAULT: "#F7F5F0",
-          dim: "#EFEBE2",
+          DEFAULT: "#F2F4F0",
+          dim: "#E6EBE4",
         },
         ledger: {
-          DEFAULT: "#3F7259",
-          light: "#6B9E7F",
-          dark: "#2C523F",
+          DEFAULT: "#2E6B50",
+          light: "#5E9C80",
+          dark: "#1F4D38",
         },
         rust: {
-          DEFAULT: "#C1533E",
-          light: "#D9885A",
+          DEFAULT: "#B8452F",
+          light: "#D07A52",
         },
         amber: {
-          DEFAULT: "#C98A2C",
+          DEFAULT: "#B7801F",
         },
         slate: {
-          DEFAULT: "#6B7785",
+          DEFAULT: "#5B6A76",
         },
       },
       fontFamily: {
-        display: ["Fraunces", "serif"],
-        body: ["Inter", "sans-serif"],
-        mono: ["IBM Plex Mono", "monospace"],
+        display: ["Newsreader", "Georgia", "serif"],
+        body: ["Geist", "system-ui", "sans-serif"],
+        mono: ["Geist Mono", "ui-monospace", "monospace"],
       },
     },
   },
