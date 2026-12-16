@@ -20,6 +20,7 @@ const contributionRoutes = require("./routes/contributionRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const householdRoutes = require("./routes/householdRoutes");
 const auditRoutes = require("./routes/auditRoutes");
+const reportRoutes = require("./routes/reportRoutes");
 
 connectDB();
 
@@ -51,6 +52,7 @@ app.use("/api/goals/:goalId/contributions", contributionRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/households", householdRoutes);
 app.use("/api/audit", auditRoutes);
+app.use("/api/reports", reportRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   X,
+  FileText,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency, COMMON_CURRENCIES } from "../context/CurrencyContext";
@@ -24,6 +25,7 @@ const navGroups = [
     { to: "/transactions", label: "Transactions", icon: Receipt },
     { to: "/budgets", label: "Budgets", icon: Wallet },
     { to: "/savings", label: "Savings", icon: Target },
+    { to: "/reports", label: "Reports", icon: FileText },
   ],
   [
     { to: "/households", label: "Household", icon: Users },
