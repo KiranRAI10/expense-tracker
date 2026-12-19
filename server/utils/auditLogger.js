@@ -5,12 +5,12 @@ const AuditLog = require("../models/AuditLog");
  * breaks the request the user actually made, so callers can simply `await logAudit(...)`
  * (or fire and forget with `void logAudit(...)`).
  */
-const logAudit = async ({ userId, action, entityType, entityId, description, changes = {} }) => {
+const logAudit = async ({ userId, householdId, action, entityType, entityId, description, changes = {} }) => {
   try {
     if (!userId || !action || !entityType || !entityId || !description) {
       throw new Error("Required audit log information is missing");
     }
-    return await AuditLog.create({ userId, action, entityType, entityId, description, changes });
+    return await AuditLog.create({ userId, householdId, action, entityType, entityId, description, changes });
   } catch (error) {
     console.error("Audit logging failed:", error.message);
     return null;

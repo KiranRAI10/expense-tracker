@@ -1,4 +1,5 @@
 const Budget = require("../models/Budget");
+const Category = require("../models/Category");
 const Transaction = require("../models/Transaction");
 const asyncHandler = require("../middleware/asyncHandler");
 const { monthRange } = require("./transactionController");
@@ -52,6 +53,13 @@ const upsertBudget = asyncHandler(async (req, res) => {
   if (!category || monthlyLimit === undefined || !month) {
     res.status(400);
     throw new Error("Category, monthlyLimit, and month are required");
+  }
+
+  // only the shared defaults and the user's own categories may be budgeted
+  const allowed = await Category.exists({ _id: category, $or: [{ userId: null }, { userId: req.user._id }] });
+  if (!allowed) {
+    res.status(400);
+    throw new Error("Selected category does not exist");
   }
 
   // Determine whether this is a new document (for correct HTTP status code)

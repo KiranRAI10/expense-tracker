@@ -12,6 +12,9 @@ const auditLogSchema = new mongoose.Schema(
       required: true,
       immutable: true,
     },
+    // Set for changes to a shared household: every current member can see the entry,
+    // and userId is the person who made the change.
+    householdId: { type: mongoose.Schema.Types.ObjectId, ref: "Household", immutable: true },
     action: { type: String, required: true, immutable: true, trim: true },
     entityType: { type: String, required: true, immutable: true, trim: true },
     entityId: {
@@ -26,6 +29,7 @@ const auditLogSchema = new mongoose.Schema(
 );
 
 auditLogSchema.index({ userId: 1, createdAt: -1 });
+auditLogSchema.index({ householdId: 1, createdAt: -1 });
 
 const rejectChange = () => {
   throw new Error("Audit log entries are append-only and cannot be modified or deleted");

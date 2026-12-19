@@ -6,6 +6,8 @@ const User = require("../models/User");
 const { HttpError, householdHandler } = require("../utils/httpError");
 const { canModifyExpense, canDeleteExpense } = require("../utils/householdRoles");
 const { notifyHousehold } = require("../utils/householdEvents");
+const { logHousehold, categoryName } = require("../utils/householdAudit");
+const { diffFields } = require("../utils/auditLogger");
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -57,6 +59,26 @@ const populateExpense = (query) =>
 
 const conflict = (message, current, extra = {}) =>
   new HttpError(409, message, { code: "VERSION_CONFLICT", current, ...extra });
+
+// What the timeline shows for a shared entry: category by name, date without the time.
+const readableExpense = async (e) => ({
+  amount: e.amount,
+  type: e.type,
+  description: e.description,
+  date: e.date.toISOString().slice(0, 10),
+  category: await categoryName(e.category?._id || e.category),
+});
+
+const logExpense = async (req, action, verb, expense, changes) => {
+  const { type, amount, category, description } = await readableExpense(expense);
+  await logHousehold(req, req.household, {
+    action,
+    entityType: "Household entry",
+    entityId: expense._id,
+    description: `${verb} ${type} of ${amount} (${category}${description ? `: ${description}` : ""})`,
+    changes,
+  });
+};
 
 // @route GET /api/households/:id/categories
 const getCategories = householdHandler(async (req, res) => {
@@ -243,6 +265,7 @@ const createExpense = householdHandler(async (req, res) => {
   const populated = await populateExpense(HouseholdExpense.findById(created._id)).lean();
   if (!duplicate) {
     notifyHousehold(req.household, { type: "expense_created", by: String(req.user._id) });
+    await logExpense(req, "CREATE", "Added", created);
   }
   res.status(duplicate ? 200 : 201).json(decorateExpense(populated, req.memberRole, req.user._id));
 });
@@ -311,6 +334,9 @@ const updateExpense = householdHandler(async (req, res) => {
 
   const populated = await populateExpense(HouseholdExpense.findById(updated._id)).lean();
   notifyHousehold(req.household, { type: "expense_updated", by: String(req.user._id) });
+  const before = await readableExpense(existing);
+  const changes = diffFields(before, await readableExpense(updated), Object.keys(before));
+  if (Object.keys(changes).length) await logExpense(req, "UPDATE", "Edited", updated, changes);
   res.json(decorateExpense(populated, req.memberRole, req.user._id));
 });
 
@@ -341,6 +367,7 @@ const deleteExpense = householdHandler(async (req, res) => {
   }
 
   notifyHousehold(req.household, { type: "expense_deleted", by: String(req.user._id) });
+  await logExpense(req, "DELETE", "Deleted", deleted);
   res.json({ message: "Entry deleted" });
 });
 
@@ -375,12 +402,27 @@ const upsertBudget = householdHandler(async (req, res) => {
       throw conflict(staleMsg, await populateBudget(HouseholdBudget.findById(existing._id)));
     }
     notifyHousehold(req.household, { type: "budget_updated", by: String(req.user._id) });
+    if (existing.monthlyLimit !== updated.monthlyLimit) {
+      await logHousehold(req, req.household, {
+        action: "UPDATE",
+        entityType: "Household budget",
+        entityId: updated._id,
+        description: `Changed the ${month} ${await categoryName(category)} budget`,
+        changes: { limit: { from: existing.monthlyLimit, to: updated.monthlyLimit } },
+      });
+    }
     return res.json(await populateBudget(HouseholdBudget.findById(updated._id)));
   }
 
   try {
     const created = await HouseholdBudget.create({ ...key, monthlyLimit, updatedBy: req.user._id });
     notifyHousehold(req.household, { type: "budget_updated", by: String(req.user._id) });
+    await logHousehold(req, req.household, {
+      action: "CREATE",
+      entityType: "Household budget",
+      entityId: created._id,
+      description: `Set a ${month} ${await categoryName(category)} budget of ${created.monthlyLimit}`,
+    });
     return res.status(201).json(await populateBudget(HouseholdBudget.findById(created._id)));
   } catch (err) {
     // Two people created the same budget at the same moment; the unique index let only one win.
@@ -415,6 +457,12 @@ const deleteBudget = householdHandler(async (req, res) => {
   }
 
   notifyHousehold(req.household, { type: "budget_deleted", by: String(req.user._id) });
+  await logHousehold(req, req.household, {
+    action: "DELETE",
+    entityType: "Household budget",
+    entityId: deleted._id,
+    description: `Deleted the ${deleted.month} ${await categoryName(deleted.category)} budget of ${deleted.monthlyLimit}`,
+  });
   res.json({ message: "Budget deleted" });
 });
 

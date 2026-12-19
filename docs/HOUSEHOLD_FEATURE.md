@@ -96,6 +96,14 @@ POST   /:id/budgets                 { category, month, monthlyLimit, version? }
 DELETE /:id/budgets/:budgetId?version=N
 ```
 
+## Change history
+
+Household changes (entries, budgets, members, ownership, name, invite code) are written to the
+append-only audit log with a `householdId`. They appear on the existing Activity page with the
+household and the person's name, and only current members can see them. Deleting a household
+hides its history; the owner keeps a "Deleted the household" entry. Changes made before this
+was added are not recorded.
+
 ## Testing
 
 ```bash

@@ -97,7 +97,7 @@ const ActivityTimeline = () => {
     <Layout>
       <h1 className="page-title">Activity</h1>
       <p className="page-sub">
-        A permanent record of changes to your transactions, budgets, goals and categories. Entries can't be edited or removed.
+        A permanent record of changes to your transactions, budgets, goals and categories, and to households you belong to. Entries can't be edited or removed.
       </p>
 
       <div className="relative mt-6 max-w-md">
@@ -157,6 +157,7 @@ const ActivityTimeline = () => {
                           <p className="text-sm text-ink">{log.description}</p>
                           <p className="mt-0.5 text-xs text-slate">
                             {style.label} {log.entityType.toLowerCase()} ·{" "}
+                            {log.household && `${log.household} · by ${log.actor} · `}
                             {new Date(log.createdAt).toLocaleTimeString(undefined, {
                               hour: "numeric",
                               minute: "2-digit",

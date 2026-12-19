@@ -2,7 +2,7 @@ const axios = require("axios");
 const User = require("../models/User");
 const asyncHandler = require("../middleware/asyncHandler");
 
-const FRANKFURTER_BASE = "https://frankfurter.app";
+const FRANKFURTER_BASE = "https://api.frankfurter.app";
 
 // Fallback rates relative to GBP (1.0 GBP base)
 // Ensures instant response even when offline, rate-limited, or for currencies not on ECB (e.g. PKR, NPR)

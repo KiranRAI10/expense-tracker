@@ -11,6 +11,8 @@ const {
   canRemoveMember,
 } = require("../utils/householdRoles");
 const { notifyHousehold } = require("../utils/householdEvents");
+const { logAudit } = require("../utils/auditLogger");
+const { logHousehold, userName } = require("../utils/householdAudit");
 
 const MAX_MEMBERS = 20;
 const MAX_RETRIES = 5;
@@ -122,6 +124,12 @@ const createHousehold = householdHandler(async (req, res) => {
     })
   );
 
+  await logHousehold(req, household, {
+    action: "CREATE",
+    entityType: "Household",
+    entityId: household._id,
+    description: `Created the household "${household.name}"`,
+  });
   res.status(201).json(await serialize(household.toObject(), req.user._id));
 });
 
@@ -144,7 +152,15 @@ const joinHousehold = householdHandler(async (req, res) => {
     };
   });
 
-  if (changed) notifyHousehold(household, { type: "member_joined", by: String(req.user._id) });
+  if (changed) {
+    notifyHousehold(household, { type: "member_joined", by: String(req.user._id) });
+    await logHousehold(req, household, {
+      action: "CREATE",
+      entityType: "Household member",
+      entityId: req.user._id,
+      description: "Joined the household",
+    });
+  }
   res.status(changed ? 201 : 200).json(await serialize(household, req.user._id));
 });
 
@@ -176,6 +192,15 @@ const updateHousehold = householdHandler(async (req, res) => {
   }
 
   notifyHousehold(updated, { type: "household_updated", by: String(req.user._id) });
+  if (updated.name !== req.household.name) {
+    await logHousehold(req, updated, {
+      action: "UPDATE",
+      entityType: "Household",
+      entityId: updated._id,
+      description: "Renamed the household",
+      changes: { name: { from: req.household.name, to: updated.name } },
+    });
+  }
   res.json(await serialize(updated, req.user._id));
 });
 
@@ -190,6 +215,14 @@ const deleteHousehold = householdHandler(async (req, res) => {
   ]);
 
   notifyHousehold(deleted, { type: "household_deleted", by: String(req.user._id) });
+  // No members are left to read a household entry, so this one goes on the owner's own timeline.
+  await logAudit({
+    userId: req.user._id,
+    action: "DELETE",
+    entityType: "Household",
+    entityId: deleted._id,
+    description: `Deleted the household "${deleted.name}"`,
+  });
   res.json({ message: "Household deleted" });
 });
 
@@ -198,6 +231,12 @@ const regenerateInvite = householdHandler(async (req, res) => {
   const updated = await withUniqueInviteCode((inviteCode) =>
     Household.findByIdAndUpdate(req.household._id, { $set: { inviteCode } }, { new: true }).lean()
   );
+  await logHousehold(req, updated, {
+    action: "UPDATE",
+    entityType: "Household",
+    entityId: updated._id,
+    description: "Generated a new invite code",
+  });
   res.json({ inviteCode: updated.inviteCode });
 });
 
@@ -213,7 +252,7 @@ const updateMemberRole = householdHandler(async (req, res) => {
     throw new HttpError(400, "Role must be admin, member or viewer");
   }
 
-  const { household, changed } = await updateMembers(req.household._id, (h) => {
+  const { household, changed, previous } = await updateMembers(req.household._id, (h) => {
     const actorRole = roleOf(h, req.user._id);
     const targetRole = roleOf(h, userId);
     if (!actorRole) throw new HttpError(403, "You are no longer a member of this household");
@@ -227,7 +266,16 @@ const updateMemberRole = householdHandler(async (req, res) => {
     };
   });
 
-  if (changed) notifyHousehold(household, { type: "member_role_changed", by: String(req.user._id) });
+  if (changed) {
+    notifyHousehold(household, { type: "member_role_changed", by: String(req.user._id) });
+    await logHousehold(req, household, {
+      action: "UPDATE",
+      entityType: "Household member",
+      entityId: userId,
+      description: `Changed the role of ${await userName(userId)}`,
+      changes: { role: { from: roleOf(previous, userId), to: role } },
+    });
+  }
   res.json(await serialize(household, req.user._id));
 });
 
@@ -253,7 +301,15 @@ const removeMember = householdHandler(async (req, res) => {
   });
 
   // Tell everyone, including the person who was removed.
-  if (changed) notifyHousehold(previous, { type: "member_removed", by: String(req.user._id) });
+  if (changed) {
+    notifyHousehold(previous, { type: "member_removed", by: String(req.user._id) });
+    await logHousehold(req, previous, {
+      action: "DELETE",
+      entityType: "Household member",
+      entityId: userId,
+      description: isSelf ? "Left the household" : `Removed ${await userName(userId)} from the household`,
+    });
+  }
   res.json({ message: isSelf ? "You left the household" : "Member removed" });
 });
 
@@ -279,7 +335,15 @@ const transferOwnership = householdHandler(async (req, res) => {
     };
   });
 
-  if (changed) notifyHousehold(household, { type: "ownership_transferred", by: String(req.user._id) });
+  if (changed) {
+    notifyHousehold(household, { type: "ownership_transferred", by: String(req.user._id) });
+    await logHousehold(req, household, {
+      action: "UPDATE",
+      entityType: "Household member",
+      entityId: userId,
+      description: `Transferred ownership to ${await userName(userId)}`,
+    });
+  }
   res.json(await serialize(household, req.user._id));
 });
 

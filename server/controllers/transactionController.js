@@ -14,6 +14,15 @@ const monthRange = (month) => {
   return { start, end };
 };
 
+// Only the shared defaults and the user's own categories may be used.
+const assertOwnCategory = async (categoryId, userId, res) => {
+  const found = await Category.exists({ _id: categoryId, $or: [{ userId: null }, { userId }] });
+  if (!found) {
+    res.status(400);
+    throw new Error("Selected category does not exist");
+  }
+};
+
 // @desc    Get transactions for logged-in user (supports filters)
 // @route   GET /api/transactions?month=YYYY-MM&category=&type=&search=&page=&limit=
 // @access  Private
@@ -30,7 +39,11 @@ const getTransactions = asyncHandler(async (req, res) => {
   }
   if (category) filter.category = category;
   if (type) filter.type = type;
-  if (search) filter.description = { $regex: search, $options: "i" };
+  if (search) {
+    // match the text literally, not as a regular expression
+    const literal = String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.description = { $regex: literal, $options: "i" };
+  }
 
   const [transactions, total] = await Promise.all([
     Transaction.find(filter)
@@ -60,11 +73,7 @@ const createTransaction = asyncHandler(async (req, res) => {
     throw new Error("Amount, type, and category are required");
   }
 
-  const categoryDoc = await Category.findById(category);
-  if (!categoryDoc) {
-    res.status(400);
-    throw new Error("Selected category does not exist");
-  }
+  await assertOwnCategory(category, req.user._id, res);
 
   const transaction = await Transaction.create({
     userId: req.user._id,
@@ -111,7 +120,10 @@ const updateTransaction = asyncHandler(async (req, res) => {
   const { amount, type, category, description, date } = req.body;
   if (amount !== undefined) transaction.amount = amount;
   if (type) transaction.type = type;
-  if (category) transaction.category = category;
+  if (category) {
+    await assertOwnCategory(category, req.user._id, res);
+    transaction.category = category;
+  }
   if (description !== undefined) transaction.description = description;
   if (date) transaction.date = date;
 
