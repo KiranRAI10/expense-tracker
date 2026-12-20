@@ -25,8 +25,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
       - run: npm ci
+      # The live-update test connects with the client's socket.io-client.
+      - run: npm ci
+        working-directory: client
       - run: npm test
         env:
           TEST_MONGO_URI: mongodb://127.0.0.1:27017/expense-test
